@@ -1,6 +1,7 @@
 //! Facts about instruction files (`AGENTS.md`, `CLAUDE.md`) and Skills.
 
-use super::markdown::{Document, FrontMatter};
+use super::command::{doc_commands, DocCommand};
+use super::markdown::{only_in_code_spans, Document, FrontMatter};
 use super::yaml;
 use super::Unconfirmed;
 use crate::reason::Reason;
@@ -13,11 +14,16 @@ pub const INSTRUCTION_FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
 pub struct Instruction {
     pub path: &'static str,
     pub state: InstructionState,
+    /// Size of the whole file in bytes, when it was read (CTX-007).
+    pub bytes: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstructionState {
     Missing,
+    /// A symbolic link to the other root instruction file (`CLAUDE.md -> AGENTS.md`): the
+    /// same content under a second name. Its content is judged through the target.
+    Alias(&'static str),
     Unreadable(Reason),
     /// The front matter is not closed, so the body cannot be determined.
     BodyUnknown,
@@ -26,7 +32,19 @@ pub enum InstructionState {
         /// Non-blank lines, trimmed (for CTX-005).
         normalized: Vec<String>,
         references: Vec<Reference>,
+        /// Lines where `@AGENTS.md` is written only inside code, so it is not imported (CTX-006).
+        inert_agents_imports: Vec<usize>,
+        /// Simple commands written in the body (CTX-010, ENV-005, ENV-006).
+        commands: Vec<DocCommand>,
     },
+}
+
+impl Instruction {
+    /// Whether the file imports the root `AGENTS.md` with a bare `@` reference.
+    pub fn imports_agents(&self) -> bool {
+        matches!(&self.state, InstructionState::Read { references, .. }
+            if references.iter().any(|r| r.normalized.as_deref() == Some("AGENTS.md")))
+    }
 }
 
 /// An `@path.md` reference found outside code fences.
@@ -34,6 +52,8 @@ pub enum InstructionState {
 pub struct Reference {
     pub line: usize,
     pub target: RefTarget,
+    /// The root-relative path the reference resolves to, when it stays inside the root.
+    pub normalized: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,12 +91,22 @@ fn resolve(snapshot: &Snapshot, base: &str, reference: &str) -> RefTarget {
     }
 }
 
+/// The other root instruction file that `path` is a symbolic link to, when that file is a
+/// regular file. Such a link adds no content of its own.
+pub fn alias_of(snapshot: &Snapshot, path: &str) -> Option<&'static str> {
+    let target = snapshot.alias(path)?;
+    INSTRUCTION_FILES.iter().copied().find(|p| *p == target && *p != path)
+}
+
 pub fn instructions(snapshot: &Snapshot) -> Vec<Instruction> {
     INSTRUCTION_FILES
         .iter()
         .map(|path| {
             let state = match snapshot.read(path) {
                 ReadOutcome::Missing => InstructionState::Missing,
+                ReadOutcome::Unreadable(Reason::Symlink) if alias_of(snapshot, path).is_some() => {
+                    InstructionState::Alias(alias_of(snapshot, path).expect("checked"))
+                }
                 ReadOutcome::Unreadable(reason) => InstructionState::Unreadable(*reason),
                 ReadOutcome::Text(text) => {
                     let doc = Document::parse(text);
@@ -98,15 +128,40 @@ pub fn instructions(snapshot: &Snapshot) -> Vec<Instruction> {
                                 line.text
                                     .split_whitespace()
                                     .filter(|t| is_reference_token(t))
-                                    .map(|t| Reference { line: line.number, target: resolve(snapshot, base, &t[1..]) })
+                                    .map(|t| Reference {
+                                        line: line.number,
+                                        target: resolve(snapshot, base, &t[1..]),
+                                        normalized: normalize(base, &t[1..]).ok(),
+                                    })
                                     .collect::<Vec<_>>()
                             })
                             .collect();
-                        InstructionState::Read { non_empty: doc.body_is_non_empty(), normalized, references }
+                        let prose: Vec<usize> = doc.prose().iter().map(|l| l.number).collect();
+                        let inert_agents_imports = doc
+                            .body
+                            .iter()
+                            .filter(|l| {
+                                let in_fence = !prose.contains(&l.number);
+                                let mentioned = l.text.split_whitespace().any(|t| t.contains("@AGENTS.md"));
+                                mentioned && (in_fence || only_in_code_spans(l.text, "@AGENTS.md"))
+                            })
+                            .map(|l| l.number)
+                            .collect();
+                        InstructionState::Read {
+                            non_empty: doc.body_is_non_empty(),
+                            normalized,
+                            references,
+                            inert_agents_imports,
+                            commands: doc_commands(&doc.body),
+                        }
                     }
                 }
             };
-            Instruction { path, state }
+            let bytes = match snapshot.read(path) {
+                ReadOutcome::Text(text) => Some(text.len()),
+                _ => None,
+            };
+            Instruction { path, state, bytes }
         })
         .collect()
 }

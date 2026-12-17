@@ -4,11 +4,16 @@
 //! can choose between `na`, `fail` and `unknown` precisely.
 
 pub mod ci;
+pub mod codeowners;
 pub mod command;
 pub mod environment;
 pub mod instructions;
+pub mod links;
 pub mod loops;
 pub mod markdown;
+pub mod mcp;
+pub mod rulefiles;
+pub mod secrets;
 pub mod settings;
 pub mod spec;
 pub mod yaml;
@@ -41,11 +46,22 @@ pub struct Facts {
     pub settings: settings::Settings,
     pub codeowners: settings::Codeowners,
     pub loops: loops::Loops,
+    pub links: links::Links,
+    pub rule_files: rulefiles::RuleFiles,
+    pub codex: settings::CodexConfig,
+    pub mcp: mcp::Mcp,
+    pub secrets: secrets::Secrets,
 }
 
 impl Facts {
     pub fn gather(snapshot: &Snapshot) -> Facts {
+        let codex = settings::codex(snapshot);
         Facts {
+            links: links::links(snapshot),
+            rule_files: rulefiles::rule_files(snapshot),
+            mcp: mcp::mcp(snapshot, &codex),
+            codex,
+            secrets: secrets::secrets(snapshot),
             instructions: instructions::instructions(snapshot),
             skills: instructions::skills(snapshot),
             environment: environment::environment(snapshot),

@@ -24,7 +24,7 @@
     <text x="44" y="74" fill="#F8FAFC">harness doctor ./my-app --only verification</text>
 
     <!-- Header -->
-    <text x="26" y="106" fill="#E2E8F0" font-weight="700">Harness Doctor 0.1.0</text>
+    <text x="26" y="106" fill="#E2E8F0" font-weight="700">Harness Doctor 0.2.0</text>
     <text x="220" y="106" fill="#64748B">静的診断 / verification</text>
 
     <!-- Critical counter -->
@@ -33,9 +33,9 @@
 
     <!-- Category summary -->
     <text x="26" y="158" fill="#38BDF8" font-weight="700">verification</text>
-    <text x="150" y="158" fill="#E2E8F0">充足率 80/100</text>
+    <text x="150" y="158" fill="#E2E8F0">充足率 83/100</text>
     <text x="284" y="158" fill="#34D399">判定率 100%</text>
-    <text x="404" y="158" fill="#94A3B8">pass 4 / fail 1 / unknown 0 / na 0</text>
+    <text x="404" y="158" fill="#94A3B8">pass 5 / fail 1 / unknown 0 / na 0</text>
 
     <!-- Section header -->
     <text x="26" y="198" fill="#F87171" font-weight="700">■ 指摘 (fail) 1件</text>

@@ -1,4 +1,4 @@
-//! environment: manifests, locks, package manager, setup instructions (ENV-001..004).
+//! environment: manifests, locks, package manager, setup and documented commands (ENV-001..007).
 
 use super::{unconfirmed, Outcome};
 use crate::facts::command::NODE_RUNNERS;
@@ -237,4 +237,232 @@ pub fn env004(f: &Facts) -> Outcome {
         vec![Evidence::path("README.md")],
         "README.md か AGENTS.md に、行頭から書いたセットアップコマンド（Node.js は `npm ci` や `pnpm install`、Rust は `cargo build`）を追記してください。AIが最初に環境を再現する手掛かりになります。",
     )
+}
+
+use crate::facts::environment::{Makefile, Pin};
+use crate::facts::instructions::InstructionState;
+
+const SCOPE_FLAGS: [&str; 12] = [
+    "-w",
+    "--workspace",
+    "--workspaces",
+    "--filter",
+    "-F",
+    "-C",
+    "--prefix",
+    "--dir",
+    "-r",
+    "--recursive",
+    "--cwd",
+    "--if-present",
+];
+
+fn scoped(tokens: &[&str]) -> bool {
+    tokens.iter().any(|t| {
+        SCOPE_FLAGS.contains(t)
+            || ["--workspace=", "--filter=", "--prefix=", "--dir=", "--cwd="].iter().any(|p| t.starts_with(p))
+    })
+}
+
+fn is_name(s: &str) -> bool {
+    !s.is_empty() && !s.starts_with('-') && s.chars().all(|c| c.is_ascii_alphanumeric() || ":._-/".contains(c))
+}
+
+/// `npm run build`, `pnpm run lint`, `yarn test`: a script the root package.json must define.
+fn script_reference<'a>(t: &[&'a str]) -> Option<&'a str> {
+    if scoped(t) {
+        return None;
+    }
+    match t {
+        [pm, "run" | "run-script", name, ..] if NODE_RUNNERS.contains(pm) && is_name(name) => Some(name),
+        [pm, "test", ..] if matches!(*pm, "npm" | "pnpm" | "yarn") => Some("test"),
+        _ => None,
+    }
+}
+
+/// `make test`: a target the root Makefile must define. `make -C dir x` and `make -f x` are skipped.
+fn make_reference<'a>(t: &[&'a str]) -> Option<&'a str> {
+    let ["make", rest @ ..] = t else { return None };
+    if rest.iter().any(|a| {
+        matches!(*a, "-C" | "-f" | "--directory" | "--file" | "--makefile")
+            || a.starts_with("--directory=")
+            || a.starts_with("--file=")
+    }) {
+        return None;
+    }
+    rest.iter().copied().find(|a| !a.starts_with('-') && !a.contains('=')).filter(|a| is_name(a))
+}
+
+fn manifest_reason(m: &JsonManifest) -> Option<Reason> {
+    match m {
+        JsonManifest::Invalid => Some(Reason::SyntaxError),
+        JsonManifest::NotObject => Some(Reason::InvalidStructure),
+        JsonManifest::Unreadable(r) => Some(*r),
+        JsonManifest::Missing | JsonManifest::Object(_) => None,
+    }
+}
+
+fn instruction_unreadable(f: &Facts) -> Vec<Unconfirmed> {
+    f.instructions
+        .iter()
+        .filter_map(|d| match d.state {
+            InstructionState::Unreadable(r) => Some(unconfirmed(Evidence::path(d.path), r)),
+            InstructionState::BodyUnknown => Some(unconfirmed(Evidence::line(d.path, 1), Reason::FrontMatterUnclosed)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Commands of every readable instruction file, as (path, line, tokens). With
+/// `standalone_only`, code spans quoted inside a sentence are left out.
+fn instruction_commands(f: &Facts, standalone_only: bool) -> Vec<(&'static str, usize, Vec<&str>)> {
+    f.instructions
+        .iter()
+        .flat_map(|d| match &d.state {
+            InstructionState::Read { commands, .. } => commands
+                .iter()
+                .filter(|c| c.standalone || !standalone_only)
+                .map(|c| (d.path, c.line, c.tokens.iter().map(String::as_str).collect()))
+                .collect(),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
+pub fn env005(f: &Facts) -> Outcome {
+    let env = &f.environment;
+    let scripts = env.scripts();
+    let mut fails = Vec::new();
+    let mut unknowns = instruction_unreadable(f);
+    let mut passes = Vec::new();
+    for (path, line, tokens) in instruction_commands(f, false) {
+        let ev = Evidence::line(path, line);
+        if let Some(name) = script_reference(&tokens).filter(|_| env.has_node()) {
+            match (&scripts, manifest_reason(&env.package_json)) {
+                (Some(set), _) if set.contains(name) => passes.push(ev.clone()),
+                (Some(_), _) => fails.push(ev.clone()),
+                (None, Some(reason)) => unknowns.push(unconfirmed(ev.clone(), reason)),
+                (None, None) => {}
+            }
+        }
+        if let Some(target) = make_reference(&tokens) {
+            match &env.makefile {
+                Makefile::Missing => {}
+                Makefile::Unreadable { reason, .. } => unknowns.push(unconfirmed(ev, *reason)),
+                Makefile::Read { targets, .. } if targets.contains(target) => passes.push(ev),
+                Makefile::Read { complete: true, .. } => fails.push(ev),
+                Makefile::Read { complete: false, .. } => unknowns.push(unconfirmed(ev, Reason::MakefileIncomplete)),
+            }
+        }
+    }
+    if !fails.is_empty() {
+        return Outcome::fail(
+            "指示書が、ルートの package.json の scripts や Makefile に存在しないスクリプト・ターゲットを実行するよう書いています。",
+            fails,
+            "根拠の行のコマンドを実在するスクリプト名・ターゲット名に直すか、package.json の scripts / Makefile に追加してください。古いコマンドが残っていると、エージェントは失敗するコマンドを繰り返します。",
+        );
+    }
+    if !unknowns.is_empty() {
+        return Outcome::unknown("指示書のコマンドの参照先を確認できません", &unknowns, "");
+    }
+    if passes.is_empty() {
+        return Outcome::na("指示書に `npm run <script>` や `make <target>` の形のコマンドがないため対象外です。");
+    }
+    Outcome::pass("指示書のスクリプト・ターゲット参照はすべてルートに定義されています。", passes)
+}
+
+/// The package manager a documented install command uses, if it is one.
+fn install_runner<'a>(t: &[&'a str]) -> Option<&'a str> {
+    if t.iter().any(|a| matches!(*a, "-g" | "--global")) || scoped(t) {
+        return None;
+    }
+    match t {
+        ["yarn"] => Some("yarn"),
+        [pm, "install" | "i", rest @ ..] if NODE_RUNNERS.contains(pm) && rest.iter().all(|a| a.starts_with('-')) => {
+            Some(pm)
+        }
+        [pm, "ci", ..] if NODE_RUNNERS.contains(pm) => Some(pm),
+        _ => None,
+    }
+}
+
+pub fn env006(f: &Facts) -> Outcome {
+    let env = &f.environment;
+    if !env.has_node() {
+        return Outcome::na("Node.js のルートマニフェストがないため対象外です。");
+    }
+    let Some((lock, expected)) = env.lock_runner() else {
+        return Outcome::na(
+            "ロックファイルからパッケージマネージャを1つに特定できないため対象外です（併存は ENV-003 で指摘します）。",
+        );
+    };
+    let mut fails = Vec::new();
+    let mut passes = Vec::new();
+    // A command quoted inside a sentence is often what not to do ("`npm install` will fail").
+    for (path, line, tokens) in instruction_commands(f, true) {
+        if let Some(pm) = install_runner(&tokens) {
+            let ev = Evidence::line(path, line);
+            if pm == expected {
+                passes.push(ev);
+            } else {
+                fails.push(ev);
+            }
+        }
+    }
+    if !fails.is_empty() {
+        fails.push(Evidence::path(lock));
+        return Outcome::fail(
+            format!("指示書のインストール手順が、ロックファイル（{expected}）と違うパッケージマネージャを使っています。エージェントがそのまま実行すると、別のロックファイルが生まれて依存がずれます。"),
+            fails,
+            format!("根拠の行のインストールコマンドを `{expected}` のものに直してください（例: `{expected} install`）。"),
+        );
+    }
+    let unknowns = instruction_unreadable(f);
+    if !unknowns.is_empty() {
+        return Outcome::unknown("指示書のインストール手順を確認できません", &unknowns, "");
+    }
+    if passes.is_empty() {
+        return Outcome::na("指示書に依存のインストールコマンドがないため対象外です。");
+    }
+    passes.push(Evidence::path(lock));
+    Outcome::pass("指示書のインストール手順はロックファイルと同じパッケージマネージャを使っています。", passes)
+}
+
+pub fn env007(f: &Facts) -> Outcome {
+    let env = &f.environment;
+    let mut langs = Vec::new();
+    if env.has_node() {
+        langs.push(("Node.js", "package.json", &env.node_pin));
+    }
+    if env.has_rust() {
+        langs.push(("Rust", "Cargo.toml", &env.rust_pin));
+    }
+    if langs.is_empty() {
+        return Outcome::na("対応する言語（Node.js / Rust）を検出しなかったため対象外です。");
+    }
+    let mut passes = Vec::new();
+    let mut unknowns = Vec::new();
+    let mut missing = Vec::new();
+    let mut fails = Vec::new();
+    for (lang, manifest, pin) in langs {
+        match pin {
+            Pin::Found(ev) => passes.extend(ev.iter().cloned()),
+            Pin::Unconfirmed(u) => unknowns.extend(u.iter().cloned()),
+            Pin::Missing => {
+                missing.push(lang);
+                fails.push(Evidence::path(manifest));
+            }
+        }
+    }
+    if !missing.is_empty() {
+        return Outcome::fail(
+            format!("{} の実行環境の版がリポジトリで固定されていません。", missing.join(" と ")),
+            fails,
+            "Node.js は .nvmrc か .node-version、または package.json の engines.node を、Rust は rust-toolchain.toml か Cargo.toml の rust-version を置いてください。エージェントの環境と CI の版が食い違う原因を減らせます。",
+        );
+    }
+    if !unknowns.is_empty() {
+        return Outcome::unknown("実行環境の版の固定を確認できません", &unknowns, "");
+    }
+    Outcome::pass("検出した言語の実行環境の版が固定されています。", passes)
 }

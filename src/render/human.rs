@@ -121,7 +121,7 @@ fn section_title(status: Status) -> &'static str {
 
 fn scope_label(scope: &[Category]) -> String {
     if scope.len() == Category::ALL.len() {
-        "全7領域・30ルール".to_string()
+        format!("全7領域・{}ルール", crate::rules::RULES.len())
     } else {
         scope.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")
     }
@@ -196,6 +196,13 @@ pub fn human(report: &Report, opts: HumanOptions) -> String {
     let _ = writeln!(out);
     if !opts.verbose && report.summary.pass + report.summary.na > 0 {
         let _ = writeln!(out, "{}", st.dim("pass / na を含む全ルールと全根拠は --verbose で表示します。"));
+    }
+    if any {
+        let _ = writeln!(
+            out,
+            "{}",
+            st.dim("ルールの判定条件は harness explain <ID>、AIエージェントへの修正依頼文は --format prompt で出力できます。")
+        );
     }
     let _ = writeln!(
         out,

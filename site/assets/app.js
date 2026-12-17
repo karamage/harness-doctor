@@ -18,6 +18,21 @@
     { id: "CTX-005", area: "context", sev: "info",
       en: { title: "No duplicated instruction files", pass: "AGENTS.md and CLAUDE.md are not substantively identical copies.", na: "Either file absent or empty", unknown: "Instruction file unreadable" },
       ja: { title: "指示書の二重管理を回避", pass: "AGENTS.md と CLAUDE.md が実質同一の複製ではない。", na: "片方がない、または空", unknown: "指示書が読めない" } },
+    { id: "CTX-006", area: "context", sev: "warning",
+      en: { title: "Claude Code loads AGENTS.md", pass: "CLAUDE.md imports @AGENTS.md outside backticks (or is a symlink/copy of it). Claude Code skips AGENTS.md when CLAUDE.md exists.", na: "Only one of the two files exists", unknown: "CLAUDE.md unreadable or unclosed front matter" },
+      ja: { title: "Claude Code が AGENTS.md を読む", pass: "CLAUDE.md がバッククォート外の @AGENTS.md で読み込む（またはリンク・複製）。CLAUDE.md があると Claude Code は AGENTS.md を自動では読まない。", na: "片方しかない", unknown: "CLAUDE.md が読めない、front matter が閉じていない" } },
+    { id: "CTX-007", area: "context", sev: "warning",
+      en: { title: "Instruction files within 32 KiB", pass: "Every instruction file is at most 32,768 bytes — Codex CLI's default project_doc_max_bytes.", na: "No instruction files", unknown: "Unreadable for a reason other than size" },
+      ja: { title: "指示書が 32 KiB 以内", pass: "すべての指示書が 32,768 バイト以内（Codex CLI の既定の読み込み上限）。", na: "指示書がない", unknown: "サイズ以外の理由で読めない" } },
+    { id: "CTX-008", area: "context", sev: "warning",
+      en: { title: "No broken relative links", pass: "Relative Markdown links and images in instruction files and SKILL.md resolve to existing files or directories.", na: "No relative links", unknown: "Target is a symlink, outside the root, or encoded" },
+      ja: { title: "相対リンク切れなし", pass: "指示書と SKILL.md の相対リンクと画像がすべて実在するファイルかディレクトリを指す。", na: "相対リンクがない", unknown: "リンク先がシンボリックリンク、ルート外、エンコード済み" } },
+    { id: "CTX-009", area: "context", sev: "warning",
+      en: { title: "Valid path-scoped rule files", pass: ".claude/rules, .cursor/rules (.mdc) and .github/instructions have closed front matter and correctly typed paths / applyTo / alwaysApply.", na: "No rule files", unknown: "Rule file unreadable" },
+      ja: { title: "ルールファイルの書式", pass: ".claude/rules・.cursor/rules・.github/instructions の front matter が閉じ、paths・applyTo・alwaysApply の型が正しい。", na: "ルールファイルがない", unknown: "ルールファイルが読めない" } },
+    { id: "CTX-010", area: "context", sev: "warning",
+      en: { title: "Verification command documented", pass: "An instruction file names a test, lint or check command (npm test, cargo test, pytest, make check, pre-commit run …).", na: "No instruction files", unknown: "Instruction files unreadable" },
+      ja: { title: "検証コマンドの記載", pass: "指示書にテスト・リント・検証のコマンド（npm test、cargo test、pytest、make check、pre-commit run など）がある。", na: "指示書がない", unknown: "指示書が読めない" } },
 
     // environment
     { id: "ENV-001", area: "environment", sev: "warning",
@@ -32,6 +47,15 @@
     { id: "ENV-004", area: "environment", sev: "info",
       en: { title: "Setup command documented", pass: "README.md, README.ja.md, or instruction files contain a setup command per detected language.", na: "No supported language", unknown: "Docs unreadable" },
       ja: { title: "セットアップ手順の記載", pass: "README（EN/JA）か指示書に検出した各言語のセットアップ行がある。", na: "対応言語がない", unknown: "文書が読めない" } },
+    { id: "ENV-005", area: "environment", sev: "warning",
+      en: { title: "Documented scripts exist", pass: "Every npm/pnpm/yarn/bun run <script> and make <target> in instruction files is defined at the root.", na: "No such commands, or no root package.json / Makefile", unknown: "Manifest unreadable or Makefile targets undecidable" },
+      ja: { title: "指示書のスクリプト参照", pass: "指示書の <npm|pnpm|yarn|bun> run <名前> と make <ターゲット> がすべてルートに定義されている。", na: "該当コマンドがない、またはマニフェストがない", unknown: "マニフェストが読めない、Makefile のターゲットを確定できない" } },
+    { id: "ENV-006", area: "environment", sev: "warning",
+      en: { title: "Install command matches lockfile", pass: "Documented install commands use the package manager of the lockfile (or packageManager).", na: "No Node.js, no single package manager, or no install command", unknown: "Instruction file unreadable" },
+      ja: { title: "インストール手順とロックファイル", pass: "指示書のインストールコマンドがロックファイル（または packageManager）と同じパッケージマネージャを使う。", na: "Node.js がない、実行系を特定できない、インストール手順がない", unknown: "指示書が読めない" } },
+    { id: "ENV-007", area: "environment", sev: "info",
+      en: { title: "Runtime version pinned", pass: "Node.js (.nvmrc, .node-version, engines.node …) and Rust (rust-toolchain.toml, rust-version …) versions are pinned in the repo.", na: "No supported language", unknown: "Version file unreadable" },
+      ja: { title: "実行環境の版の固定", pass: "Node.js（.nvmrc、.node-version、engines.node など）と Rust（rust-toolchain.toml、rust-version など）の版を固定している。", na: "対応言語がない", unknown: "版の指定ファイルが読めない" } },
 
     // specification
     { id: "SPC-001", area: "specification", sev: "warning",
@@ -63,6 +87,9 @@
     { id: "VER-005", area: "verification", sev: "warning",
       en: { title: "Tests run on pull_request", pass: "At least one test-invoking workflow triggers on pull_request.", na: "No test invocation", unknown: "Test invocation detection uncertain" },
       ja: { title: "pull_request での起動", pass: "テスト呼び出しのあるワークフローの少なくとも1件が pull_request で起動。", na: "テスト呼び出しがない", unknown: "テスト呼び出し検出自体が不能" } },
+    { id: "VER-006", area: "verification", sev: "critical",
+      en: { title: "Test failures not swallowed", pass: "No test line ends in || true, || :, || exit 0, or a pipe (| tee log) under a shell without pipefail.", na: "No test invocation", unknown: "Shell for the pipe cannot be determined" },
+      ja: { title: "テスト失敗の握りつぶしなし", pass: "テストの行が || true・|| :・|| exit 0 や、pipefail のないシェルでのパイプ（| tee log）で終わらない。", na: "テスト呼び出しがない", unknown: "パイプを実行するシェルを特定できない" } },
 
     // guardrails
     { id: "GRD-001", area: "guardrails", sev: "warning",
@@ -77,6 +104,18 @@
     { id: "GRD-004", area: "guardrails", sev: "info",
       en: { title: "CODEOWNERS defined", pass: "First matching CODEOWNERS (.github/, root, docs/) has a non-comment line with 2+ tokens.", na: "None (absence fails)", unknown: "CODEOWNERS unreadable" },
       ja: { title: "CODEOWNERS の指定", pass: "最初に見つかった CODEOWNERS に空行・コメント以外で2トークン以上の行がある。", na: "なし（未検出は fail）", unknown: "CODEOWNERS が読めない" } },
+    { id: "GRD-005", area: "guardrails", sev: "warning",
+      en: { title: "No bypassed permissions or sandbox", pass: "Shared settings avoid defaultMode bypassPermissions, --dangerously-skip-permissions hooks and Codex sandbox_mode danger-full-access.", na: "No .claude/settings.json or .codex/config.toml", unknown: "Settings unreadable or invalid" },
+      ja: { title: "権限確認とサンドボックスの無効化なし", pass: "共有設定に bypassPermissions、--dangerously-skip-permissions、Codex の danger-full-access がない。", na: "設定ファイルがない", unknown: "設定ファイルが読めない、構文不正" } },
+    { id: "GRD-006", area: "guardrails", sev: "critical",
+      en: { title: "No plain-text secrets", pass: "Instructions, agent and MCP settings, Skills, rule files and CI contain no token in a known format (values are never printed).", na: "No harness inputs", unknown: "Input unreadable" },
+      ja: { title: "平文のシークレットなし", pass: "指示書・エージェントと MCP の設定・Skills・ルールファイル・CI に既知の形式のトークンがない（値は表示しない）。", na: "検査する入力がない", unknown: "入力が読めない" } },
+    { id: "GRD-007", area: "guardrails", sev: "warning",
+      en: { title: "MCP server hygiene", pass: "Every MCP server has a transport and no plain-HTTP remote, deprecated SSE, archived reference server or misplaced .claude/mcp.json.", na: "No MCP configuration", unknown: "Configuration unreadable" },
+      ja: { title: "MCP サーバーの定義", pass: "各 MCP サーバーに接続方法があり、平文 HTTP・非推奨の SSE・アーカイブ済みサーバー・誤った置き場所がない。", na: "MCP の設定がない", unknown: "設定ファイルが読めない" } },
+    { id: "GRD-008", area: "guardrails", sev: "info",
+      en: { title: "CODEOWNERS protect the harness", pass: "CODEOWNERS assigns owners to every CI workflow, instruction file and .claude/settings.json.", na: "No CODEOWNERS, or nothing to protect", unknown: "CODEOWNERS unreadable" },
+      ja: { title: "検証基盤のコードオーナー", pass: "CODEOWNERS が CI ワークフロー・指示書・.claude/settings.json のすべてに担当者を割り当てている。", na: "CODEOWNERS がない、守る対象がない", unknown: "CODEOWNERS が読めない" } },
 
     // loop
     { id: "LOP-001", area: "loop", sev: "critical",
@@ -112,31 +151,31 @@
       cmd: "$ harness doctor ./my-app --only verification",
       badges: [
         { cls: "b-critical", text: "exit 1 · 1 critical" },
-        { cls: "b-pass", text: "score 80/100" },
+        { cls: "b-pass", text: "score 83/100" },
         { cls: "b-info", text: "coverage 100%" }
       ],
       note: {
         en: "Reports both facts: tests are invoked (VER-003 pass) AND failures are suppressed by continue-on-error: true (VER-004 critical fail).",
         ja: "テスト呼び出しがある事実（VER-003 pass）と、continue-on-error: true で失敗が無視される事実（VER-004 critical fail）の両方を返します。"
       },
-      human: `Harness Doctor 0.1.0   静的診断 / verification
+      human: `Harness Doctor 0.2.0   静的診断 / verification
 重大な指摘 1件（VER-004）   確認不能 0件
-verification   充足率 80/100   判定率 100%   pass 4 / fail 1 / unknown 0 / na 0
+verification   充足率 83/100   判定率 100%   pass 5 / fail 1 / unknown 0 / na 0
 
 ■ 指摘 (fail) 1件
 
 [critical] VER-004  テストのステップまたはその親ジョブが continue-on-error: true で、テストが失敗してもCIが成功扱いになります
   .github/workflows/check.yml:9  jobs.check.steps[0].continue-on-error
-  改善案  根拠の continue-on-error: true を削除するか false にし、テストが失敗したらCIが失敗するようにしてください。
+  改善案  根拠の continue-on-error: true を削除するか false にし、テストが失敗したらCIが失敗するようにしてください。不安定なテストは別のジョブに隔離して直してください。
 
 充足率は静的チェックの充足率です。テストの成否、品質保証、自律運転の許可を意味しません。`,
       json: `{
   "schema": "harness-doctor/v1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mode": "static",
   "scope": ["verification"],
   "autonomy_level": null,
-  "summary": { "pass": 4, "fail": 1, "unknown": 0, "na": 0, "critical_failures": 1, "score": 80, "coverage": 100 },
+  "summary": { "pass": 5, "fail": 1, "unknown": 0, "na": 0, "critical_failures": 1, "score": 83, "coverage": 100 },
   "results": [
     {
       "id": "VER-004",
@@ -159,7 +198,7 @@ verification   充足率 80/100   判定率 100%   pass 4 / fail 1 / unknown 0 /
         en: "Loop frame sets max_iterations and exit_condition (pass), omits escalation_target (warning fail), and has no worker (LOP-004 na).",
         ja: "max_iterations と exit_condition は充足、escalation_target が未記載（warning fail）、worker 宣言なし（LOP-004 na）の例です。"
       },
-      human: `Harness Doctor 0.1.0   静的診断 / loop
+      human: `Harness Doctor 0.2.0   静的診断 / loop
 重大な指摘 0件   確認不能 0件
 loop           充足率 66/100   判定率 100%   pass 2 / fail 1 / unknown 0 / na 1
 
@@ -170,7 +209,7 @@ loop           充足率 66/100   判定率 100%   pass 2 / fail 1 / unknown 0 /
   改善案  上限到達時に誰へ何を渡すかを記述してください。`,
       json: `{
   "schema": "harness-doctor/v1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mode": "static",
   "scope": ["loop"],
   "autonomy_level": null,
@@ -190,16 +229,16 @@ loop           充足率 66/100   判定率 100%   pass 2 / fail 1 / unknown 0 /
       cmd: "$ harness doctor ./empty-dir --require-complete",
       badges: [
         { cls: "b-unknown", text: "exit 1 · 1 unknown (ENV-001)" },
-        { cls: "b-warning", text: "4 fail · 25 na" },
+        { cls: "b-warning", text: "4 fail · 38 na" },
         { cls: "b-info", text: "coverage 80%" }
       ],
       note: {
         en: "Never pretends an unsupported stack is missing: ENV-001 reports unknown with a reason instead of failing falsely.",
         ja: "未対応言語の可能性がある空ディレクトリでは、ENV-001 を勝手に fail にせず理由つきの unknown として返します。"
       },
-      human: `Harness Doctor 0.1.0   静的診断 / 全7領域・30ルール
+      human: `Harness Doctor 0.2.0   静的診断 / 全7領域・43ルール
 重大な指摘 0件   確認不能 1件（ENV-001）
-全体            充足率 0/100   判定率 80%   pass 0 / fail 4 / unknown 1 / na 25
+全体            充足率 0/100   判定率 80%   pass 0 / fail 4 / unknown 1 / na 38
 
 ■ 指摘 (fail) 4件
 [warning] CTX-001  AGENTS.md / CLAUDE.md が見つかりません
@@ -208,46 +247,46 @@ loop           充足率 66/100   判定率 100%   pass 2 / fail 1 / unknown 0 /
 [info]    GRD-004  CODEOWNERS が見つかりません
 
 ■ 確認不能 (unknown) 1件
-[warning] ENV-001  package.json と Cargo.toml のどちらもありません（初版が未対応の技術の可能性があります）`,
+[warning] ENV-001  package.json と Cargo.toml のどちらもありません（未対応の技術の可能性があります）`,
       json: `{
   "schema": "harness-doctor/v1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mode": "static",
   "scope": ["context","environment","specification","verification","guardrails","loop","observability"],
   "autonomy_level": null,
-  "summary": { "pass": 0, "fail": 4, "unknown": 1, "na": 25, "critical_failures": 0, "score": 0, "coverage": 80 }
+  "summary": { "pass": 0, "fail": 4, "unknown": 1, "na": 38, "critical_failures": 0, "score": 0, "coverage": 80 }
 }`
     },
     ready: {
       cmd: "$ harness doctor examples/ready --fail-on warning --require-complete",
       badges: [
-        { cls: "b-pass", text: "exit 0 · 30/30 pass" },
+        { cls: "b-pass", text: "exit 0 · 43/43 pass" },
         { cls: "b-pass", text: "score 100/100" },
         { cls: "b-info", text: "coverage 100%" }
       ],
       note: {
-        en: "Bundled examples/ready passes every single one of the 30 rules across all 7 harness areas — copy its patterns into your own repo.",
-        ja: "同梱の examples/ready は全7領域・30ルールすべてを pass します。各設定ファイルの書き方の見本としてそのまま参照できます。"
+        en: "Bundled examples/ready passes every single one of the 43 rules across all 7 harness areas — copy its patterns into your own repo.",
+        ja: "同梱の examples/ready は全7領域・43ルールすべてを pass します。各設定ファイルの書き方の見本としてそのまま参照できます。"
       },
-      human: `Harness Doctor 0.1.0   静的診断 / 全7領域・30ルール
+      human: `Harness Doctor 0.2.0   静的診断 / 全7領域・43ルール
 重大な指摘 0件   確認不能 0件
-全体            充足率 100/100   判定率 100%   pass 30 / fail 0 / unknown 0 / na 0
-context         充足率 100/100   判定率 100%   pass 5 / fail 0 / unknown 0 / na 0
-environment     充足率 100/100   判定率 100%   pass 4 / fail 0 / unknown 0 / na 0
+全体            充足率 100/100   判定率 100%   pass 43 / fail 0 / unknown 0 / na 0
+context         充足率 100/100   判定率 100%   pass 10 / fail 0 / unknown 0 / na 0
+environment     充足率 100/100   判定率 100%   pass 7 / fail 0 / unknown 0 / na 0
 specification   充足率 100/100   判定率 100%   pass 4 / fail 0 / unknown 0 / na 0
-verification    充足率 100/100   判定率 100%   pass 5 / fail 0 / unknown 0 / na 0
-guardrails      充足率 100/100   判定率 100%   pass 4 / fail 0 / unknown 0 / na 0
+verification    充足率 100/100   判定率 100%   pass 6 / fail 0 / unknown 0 / na 0
+guardrails      充足率 100/100   判定率 100%   pass 8 / fail 0 / unknown 0 / na 0
 loop            充足率 100/100   判定率 100%   pass 4 / fail 0 / unknown 0 / na 0
 observability   充足率 100/100   判定率 100%   pass 4 / fail 0 / unknown 0 / na 0
 
 指摘と確認不能な項目はありません。`,
       json: `{
   "schema": "harness-doctor/v1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mode": "static",
   "scope": ["context","environment","specification","verification","guardrails","loop","observability"],
   "autonomy_level": null,
-  "summary": { "pass": 30, "fail": 0, "unknown": 0, "na": 0, "critical_failures": 0, "score": 100, "coverage": 100 }
+  "summary": { "pass": 43, "fail": 0, "unknown": 0, "na": 0, "critical_failures": 0, "score": 100, "coverage": 100 }
 }`
     }
   };

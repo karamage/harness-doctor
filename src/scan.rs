@@ -33,7 +33,7 @@ const EXCLUDED_DIRS: [&str; 7] = [".git", "node_modules", "target", "dist", "ven
 const EXCLUDED_PATHS: [&str; 1] = [".harness/.snapshots"];
 
 /// Root files that may be read when present.
-pub const FIXED_FILES: [&str; 12] = [
+pub const FIXED_FILES: [&str; 19] = [
     "AGENTS.md",
     "CLAUDE.md",
     "README.md",
@@ -46,7 +46,18 @@ pub const FIXED_FILES: [&str; 12] = [
     ".github/CODEOWNERS",
     "CODEOWNERS",
     "docs/CODEOWNERS",
+    ".mcp.json",
+    ".cursor/mcp.json",
+    ".vscode/mcp.json",
+    ".codex/config.toml",
+    "Makefile",
+    "GNUmakefile",
+    "makefile",
 ];
+
+/// Directories of path-scoped rule files and the suffix each one uses.
+pub const RULE_DIRS: [(&str, &str); 3] =
+    [(".claude/rules", ".md"), (".cursor/rules", ".mdc"), (".github/instructions", ".instructions.md")];
 
 /// What a root-relative path refers to, checked without following links.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +143,8 @@ pub struct Snapshot {
     pub ci_workflows: Listing,
     /// `.harness/workflows/*.md`
     pub studio_workflows: Listing,
+    /// `.claude/rules/**/*.md`, `.cursor/rules/**/*.mdc`, `.github/instructions/**/*.instructions.md`
+    pub rule_files: Listing,
     dirs: RefCell<HashMap<String, DirState>>,
     candidates: usize,
 }
@@ -149,6 +162,7 @@ impl Snapshot {
             specs: Listing::default(),
             ci_workflows: Listing::default(),
             studio_workflows: Listing::default(),
+            rule_files: Listing::default(),
             dirs: RefCell::new(HashMap::new()),
             candidates: 0,
         };
@@ -197,7 +211,12 @@ impl Snapshot {
             snap.list_recursive(base, ".md", &mut specs);
         }
 
-        for listing in [&mut skills, &mut ci, &mut studio, &mut specs] {
+        let mut rule_files = Listing::default();
+        for (base, ext) in RULE_DIRS {
+            snap.list_recursive(base, ext, &mut rule_files);
+        }
+
+        for listing in [&mut skills, &mut ci, &mut studio, &mut specs, &mut rule_files] {
             listing.files.sort();
             listing.files.dedup();
             listing.issues.sort();
@@ -216,6 +235,7 @@ impl Snapshot {
         snap.specs = specs;
         snap.ci_workflows = ci;
         snap.studio_workflows = studio;
+        snap.rule_files = rule_files;
         snap
     }
 
@@ -227,6 +247,22 @@ impl Snapshot {
     /// Check what a normalized root-relative path refers to, without opening it.
     pub fn probe(&self, rel: &str) -> Entry {
         self.lookup(rel)
+    }
+
+    /// When `rel` is a symbolic link whose own text names a regular file inside the root
+    /// (`CLAUDE.md -> AGENTS.md`), that file's root-relative path. The link is never followed:
+    /// only its text is read, resolved lexically, and the result checked without links.
+    pub fn alias(&self, rel: &str) -> Option<String> {
+        if self.lookup(rel) != Entry::Unconfirmed(Reason::Symlink) {
+            return None;
+        }
+        let (dir, _) = rel.rsplit_once('/').unwrap_or(("", rel));
+        if !dir.is_empty() && self.lookup(dir) != Entry::Dir {
+            return None;
+        }
+        let text = fs::read_link(self.root.join(rel)).ok()?;
+        let target = normalize(dir, text.to_str()?).ok()?;
+        (self.lookup(&target) == Entry::File).then_some(target)
     }
 
     fn take_candidate(&mut self) -> bool {

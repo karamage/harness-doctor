@@ -51,12 +51,33 @@ jobs:
         run: ./target/release/harness doctor . --format json --fail-on warning > doctor.json
       - name: Job summary
         if: always()
-        run: |
-          echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          ./target/release/harness doctor . --fail-on never >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+        run: ./target/release/harness doctor . --format markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: harness-doctor-report
           path: doctor.json
+
+  action:
+    name: action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run the bundled action on the ready example
+        id: doctor
+        uses: ./
+        with:
+          version: source
+          path: examples/ready
+          fail-on: warning
+          args: --require-complete --min-score 100
+      - name: Check the action outputs
+        env:
+          SCORE: ${{ steps.doctor.outputs.score }}
+          CRITICAL: ${{ steps.doctor.outputs.critical-failures }}
+        run: test "$SCORE" = 100 && test "$CRITICAL" = 0

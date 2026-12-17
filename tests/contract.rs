@@ -59,7 +59,7 @@ fn example_b_only_ver004_fails() {
         let expected = if r.id == "VER-004" { Status::Fail } else { Status::Pass };
         assert_eq!(r.status, expected, "{}", r.id);
     }
-    assert_eq!(report.summary.score, Some(80));
+    assert_eq!(report.summary.score, Some(83));
     assert_eq!(report.summary.coverage, Some(100));
     assert_eq!(report.summary.critical_failures, 1);
     assert_eq!(code(&repo.cli(&["--only", "verification"])), 1);
@@ -99,14 +99,14 @@ fn example_b_unquoted_on_gives_the_same_result() {
 fn example_c_empty_directory() {
     let repo = Repo::new();
     let report = repo.all();
-    assert_eq!(report.results.len(), 30);
+    assert_eq!(report.results.len(), 43);
     let fails: Vec<&str> = report.results.iter().filter(|r| r.status == Status::Fail).map(|r| r.id).collect();
     let mut sorted = fails.clone();
     sorted.sort();
     assert_eq!(sorted, vec!["CTX-001", "GRD-004", "SPC-001", "VER-002"]);
     let unknown: Vec<&str> = report.results.iter().filter(|r| r.status == Status::Unknown).map(|r| r.id).collect();
     assert_eq!(unknown, vec!["ENV-001"]);
-    assert_eq!(report.summary.na, 25);
+    assert_eq!(report.summary.na, 38);
     assert_eq!((report.summary.score, report.summary.coverage), (Some(0), Some(80)));
     assert_eq!(code(&repo.cli(&[])), 0);
     assert_eq!(code(&repo.cli(&["--require-complete"])), 1);
@@ -224,7 +224,7 @@ fn results_are_ordered_by_status_severity_and_id() {
 fn summaries_add_up() {
     let report = Repo::new().file("package.json", "{\"scripts\":{}}").all();
     let s = report.summary;
-    assert_eq!(s.pass + s.fail + s.unknown + s.na, 30);
+    assert_eq!(s.pass + s.fail + s.unknown + s.na, RULES.len());
     let sum = |f: fn(&harness_doctor::Summary) -> usize| report.categories.0.iter().map(|(_, c)| f(c)).sum::<usize>();
     assert_eq!(sum(|c| c.pass), s.pass);
     assert_eq!(sum(|c| c.fail), s.fail);
@@ -259,11 +259,11 @@ fn at01_registry() {
     let mut ids: Vec<&str> = RULES.iter().map(|r| r.id).collect();
     ids.sort();
     ids.dedup();
-    assert_eq!(ids.len(), 30);
+    assert_eq!(ids.len(), 43);
     let counts: Vec<usize> = Category::ALL.iter().map(|c| RULES.iter().filter(|r| r.category == *c).count()).collect();
-    assert_eq!(counts, [5, 4, 4, 5, 4, 4, 4]);
+    assert_eq!(counts, [10, 7, 4, 6, 8, 4, 4]);
     let criticals: Vec<&str> = RULES.iter().filter(|r| r.severity == Severity::Critical).map(|r| r.id).collect();
-    assert_eq!(criticals, ["CTX-002", "VER-004", "GRD-002", "LOP-001"]);
+    assert_eq!(criticals, ["CTX-002", "VER-004", "VER-006", "GRD-002", "GRD-006", "LOP-001"]);
 }
 
 // ---------------------------------------------------------------- AT-08
@@ -299,7 +299,7 @@ fn at08_byte_identical_json_across_paths_and_creation_order() {
 // ---------------------------------------------------------------- the bundled example
 
 #[test]
-fn bundled_ready_example_passes_all_30_rules() {
+fn bundled_ready_example_passes_every_rule() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/ready");
     let report = harness_doctor::diagnose(&path, &Default::default()).unwrap();
     let not_pass: Vec<_> =

@@ -18,7 +18,12 @@ fn at10_usage_errors_exit_2_with_empty_stdout() {
         vec!["doctor", missing.to_str().unwrap()],
         vec!["doctor", file.to_str().unwrap()],
         vec!["doctor", repo.path().to_str().unwrap(), "--unknown-flag"],
-        vec!["doctor", repo.path().to_str().unwrap(), "--format", "sarif"],
+        vec!["doctor", repo.path().to_str().unwrap(), "--format", "xml"],
+        vec!["doctor", repo.path().to_str().unwrap(), "--skip", "NOPE-001"],
+        vec!["doctor", repo.path().to_str().unwrap(), "--min-score", "101"],
+        vec!["doctor", repo.path().to_str().unwrap(), "--baseline", missing.to_str().unwrap()],
+        vec!["doctor", repo.path().to_str().unwrap(), "--baseline", file.to_str().unwrap()],
+        vec!["explain", "NOPE-001"],
         vec!["doctor", repo.path().to_str().unwrap(), "--only", "loop", "--only", "context"],
         vec!["doctor", repo.path().to_str().unwrap(), "--fail-on", "info"],
         vec!["doctor", repo.path().to_str().unwrap(), "--only", "all"],
@@ -46,7 +51,7 @@ fn at10_help_and_version_exit_0() {
         assert_eq!(code(&out), 0, "{args:?}");
         assert!(!out.stdout.is_empty());
     }
-    assert!(stdout(&run(&["--version"])).contains("0.1.0"));
+    assert!(stdout(&run(&["--version"])).contains("0.2.0"));
     let help = stdout(&run(&["doctor", "--help"]));
     for flag in ["--format", "--only", "--fail-on", "--require-complete", "--verbose"] {
         assert!(help.contains(flag), "help lacks {flag}");
@@ -100,14 +105,116 @@ fn fail_on_warning_includes_critical() {
     assert_eq!(code(&cli_in(&path, &["--only", "verification", "--fail-on", "warning"])), 1);
     // info failures never trigger exit 1, even with --fail-on warning
     let repo = Repo::new()
-        .file("AGENTS.md", "# A\n")
-        .file("CLAUDE.md", "# A\n")
+        .file("AGENTS.md", "# A\nnpm test\n")
+        .file("CLAUDE.md", "# A\nnpm test\n")
         .file("package.json", "{\"scripts\":{\"test\":\"jest\"}}")
         .file("package-lock.json", "{}")
         .file("README.md", "npm ci\n");
     let report = repo.report(&[harness_doctor::Category::Context]);
     assert_eq!(result_of(&report, "CTX-005").status, harness_doctor::Status::Fail);
     assert_eq!(code(&repo.cli(&["--only", "context", "--fail-on", "warning"])), 0);
+}
+
+// ---------------------------------------------------------------- v0.2 formats and flags
+
+fn failing_repo() -> Repo {
+    Repo::new().file("AGENTS.md", "# A\n").file(
+        ".github/workflows/ci.yml",
+        "on: [pull_request]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test || true\n",
+    )
+}
+
+#[test]
+fn sarif_lists_rules_and_fingerprints_findings() {
+    let out = failing_repo().cli(&["--format", "sarif"]);
+    assert_eq!(code(&out), 1, "VER-006 is critical");
+    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).expect("valid JSON");
+    assert_eq!(v["version"], "2.1.0");
+    let run = &v["runs"][0];
+    assert_eq!(run["tool"]["driver"]["rules"].as_array().unwrap().len(), harness_doctor::rules::RULES.len());
+    let results = run["results"].as_array().unwrap();
+    let ver006 = results.iter().find(|r| r["ruleId"] == "VER-006").expect("VER-006 reported");
+    assert_eq!(ver006["level"], "error");
+    assert_eq!(ver006["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], ".github/workflows/ci.yml");
+    assert_eq!(ver006["locations"][0]["physicalLocation"]["region"]["startLine"], 6);
+    assert_eq!(ver006["partialFingerprints"]["harnessDoctor/v1"].as_str().unwrap().len(), 16);
+    assert!(results.iter().all(|r| r["ruleId"] != "CTX-001"), "pass results are not alerts");
+}
+
+#[test]
+fn github_annotations_and_markdown_and_prompt() {
+    let repo = failing_repo();
+    let gh = stdout(&repo.cli(&["--format", "github"]));
+    assert!(gh.lines().any(|l| l.starts_with("::error file=.github/workflows/ci.yml,line=6,title=VER-006 ")), "{gh}");
+    assert!(gh.lines().all(|l| l.starts_with("::")), "one command per line");
+    let md = stdout(&repo.cli(&["--format", "markdown"]));
+    assert!(md.starts_with("## 🔴 Harness Doctor"));
+    assert!(md.contains("| 領域 | 充足率 |") && md.contains("**VER-006 [critical]**"));
+    let prompt = stdout(&repo.cli(&["--format", "prompt"]));
+    assert!(prompt.contains("### 1. [critical] VER-006"), "critical first:\n{prompt}");
+    assert!(prompt.contains("`harness explain VER-006`"));
+    let ready = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/ready");
+    assert!(stdout(&cli_in(&ready, &["--format", "prompt"])).contains("作業は不要です"));
+    assert!(stdout(&cli_in(&ready, &["--format", "github"])).is_empty());
+}
+
+#[test]
+fn baseline_accepts_known_findings_but_not_new_ones() {
+    let repo = failing_repo();
+    let base = tempdir();
+    let path = base.path().join("baseline.json");
+    std::fs::write(&path, repo.cli(&["--format", "json"]).stdout).unwrap();
+    let b = path.to_str().unwrap();
+    assert_eq!(code(&repo.cli(&["--baseline", b])), 0, "nothing new");
+    assert_eq!(code(&repo.cli(&["--baseline", b, "--fail-on", "warning", "--require-complete"])), 0);
+    // The report itself is unchanged.
+    assert_eq!(repo.cli(&["--format", "json", "--baseline", b]).stdout, repo.cli(&["--format", "json"]).stdout);
+    // Moving a finding to another line keeps it known.
+    repo.write(".github/workflows/ci.yml", "# moved\non: [pull_request]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test || true\n");
+    assert_eq!(code(&repo.cli(&["--baseline", b])), 0, "line numbers are not compared");
+    // New evidence for a known rule is new.
+    repo.write(
+        ".github/workflows/b.yml",
+        "on: [pull_request]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test || true\n",
+    );
+    assert_eq!(code(&repo.cli(&["--baseline", b])), 1);
+    let sarif: serde_json::Value =
+        serde_json::from_slice(&repo.cli(&["--format", "sarif", "--baseline", b]).stdout).unwrap();
+    let states: Vec<&str> =
+        sarif["runs"][0]["results"].as_array().unwrap().iter().map(|r| r["baselineState"].as_str().unwrap()).collect();
+    assert!(states.contains(&"new") && states.contains(&"unchanged"), "{states:?}");
+    // A file that is not a v1 report is a usage error that does not echo the path.
+    std::fs::write(&path, r#"{"schema":"other"}"#).unwrap();
+    let out = repo.cli(&["--baseline", b]);
+    assert_eq!(code(&out), 2);
+    assert!(!stderr(&out).contains(b));
+}
+
+#[test]
+fn skip_and_min_score() {
+    let repo = failing_repo();
+    let out = repo.cli(&["--skip", "ver-006,CTX-010", "--skip", "VER-004", "--format", "json"]);
+    let v: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    let ids: Vec<&str> = v["results"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), harness_doctor::rules::RULES.len() - 3);
+    assert!(!ids.contains(&"VER-006") && !ids.contains(&"CTX-010"));
+    assert_eq!(code(&out), 0, "the only critical failure was skipped");
+    let ready = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/ready");
+    assert_eq!(code(&cli_in(&ready, &["--min-score", "100"])), 0);
+    assert_eq!(code(&repo.cli(&["--skip", "VER-006", "--fail-on", "never", "--min-score", "90"])), 1);
+}
+
+#[test]
+fn rules_and_explain_subcommands() {
+    let out = run(&["rules"]);
+    assert_eq!(code(&out), 0);
+    assert_eq!(stdout(&out).lines().count(), harness_doctor::rules::RULES.len());
+    let json: serde_json::Value = serde_json::from_slice(&run(&["rules", "--format", "json"]).stdout).unwrap();
+    assert_eq!(json[0]["id"], "CTX-001");
+    let out = run(&["explain", "grd-006"]);
+    assert_eq!(code(&out), 0);
+    let text = stdout(&out);
+    assert!(text.starts_with("GRD-006") && text.contains("pass の条件") && text.contains("プレースホルダー"), "{text}");
 }
 
 // ---------------------------------------------------------------- human output
@@ -124,6 +231,7 @@ fn human_output_has_the_five_parts_in_order() {
         at("verification"),
         at("[critical] VER-004"),
         at("改善案"),
+        at("--format prompt"),
         at("自律レベル未判定"),
     ];
     assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}\n{text}");
@@ -213,7 +321,10 @@ const CANARY: &str = "CANARY-9f3b2c-SECRET";
 
 fn assert_no_leak(repo: &Repo) {
     let root = repo.path().to_string_lossy().into_owned();
-    for args in [vec![], vec!["--verbose"], vec!["--format", "json"]] {
+    let formats = ["json", "markdown", "sarif", "github", "prompt"];
+    let args_list =
+        [vec![], vec!["--verbose"]].into_iter().chain(formats.iter().map(|f| vec!["--format", f])).collect::<Vec<_>>();
+    for args in args_list {
         let out = repo.cli(&args);
         for (name, text) in [("stdout", stdout(&out)), ("stderr", stderr(&out))] {
             assert!(!text.contains(CANARY), "{args:?} {name} leaked the canary\n{text}");
@@ -236,8 +347,33 @@ fn at06_values_never_reach_any_output() {
             format!("{WORKFLOW_HEAD}      - name: {CANARY}\n        run: npm test -- {CANARY}\n"),
         )
         .file("specs/a.md", format!("- **A-1** {CANARY}\n"))
-        .file(".harness/workflows/w.md", format!("---\nloop_frames:\n  - max_iterations: \"{CANARY}\"\n---\n"));
+        .file(".harness/workflows/w.md", format!("---\nloop_frames:\n  - max_iterations: \"{CANARY}\"\n---\n"))
+        .file("CLAUDE.md", format!("`@AGENTS.md` [{CANARY}]({CANARY}.md) `npm run {CANARY}` `make {CANARY}`\n"))
+        .file("Makefile", format!("{CANARY}x:\n\techo {CANARY}\n"))
+        .file(".claude/rules/r.md", format!("---\npaths: {CANARY}: x\n---\n"))
+        .file(".cursor/rules/r.mdc", format!("---\nalwaysApply: {CANARY}\n---\n"))
+        .file(
+            ".mcp.json",
+            format!(r#"{{"mcpServers":{{"x {CANARY}":{{"type":"sse","url":"http://{CANARY}.example/sse"}}}}}}"#),
+        )
+        .file(
+            ".codex/config.toml",
+            format!("sandbox_mode = \"danger-full-access\"\n[mcp_servers.\"{CANARY}/x\"]\nurl = \"{CANARY}\"\n"),
+        )
+        .file(".github/CODEOWNERS", format!("/src/{CANARY}/ @{CANARY}\n"));
     assert_no_leak(&repo);
+}
+
+#[test]
+fn secrets_are_reported_without_their_value() {
+    let tail = "Zq81Lm42Xc90Vb37Nw65Tr18Yu73Pk29Hs04";
+    let repo = Repo::new().file("AGENTS.md", format!("# A\ntoken: ghp_{tail}\n"));
+    assert_eq!(repo.status("GRD-006"), harness_doctor::Status::Fail);
+    for format in ["human", "json", "markdown", "sarif", "github", "prompt"] {
+        let text = stdout(&repo.cli(&["--verbose", "--format", format]));
+        assert!(text.contains("GRD-006"), "{format}");
+        assert!(!text.contains(tail), "{format} leaked the secret");
+    }
 }
 
 #[test]

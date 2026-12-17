@@ -1,4 +1,4 @@
-//! verification: tests and CI (VER-001..005).
+//! verification: tests and CI (VER-001..006).
 
 use super::{unconfirmed, Outcome};
 use crate::facts::ci::{Detection, Flag, WorkflowState};
@@ -192,4 +192,33 @@ pub fn ver005(f: &Facts) -> Outcome {
         fails,
         "テストを実行するワークフローの on に pull_request を追加してください。マージ前に必ず通すには、ブランチ保護でこのチェックを必須にしてください。",
     )
+}
+
+pub fn ver006(f: &Facts) -> Outcome {
+    if let Some(outcome) = without_tests(f) {
+        return outcome;
+    }
+    let mut fails = Vec::new();
+    let mut unknowns: Vec<Unconfirmed> = Vec::new();
+    let mut passes = Vec::new();
+    for t in f.ci.tests() {
+        fails.extend(t.swallowed.iter().cloned());
+        unknowns.extend(t.swallow_unsure.iter().cloned());
+        passes.push(t.evidence.clone());
+    }
+    if !fails.is_empty() {
+        return Outcome::fail(
+            "テストの行が `|| true` のような常に成功する後続か、pipefail のないシェルでのパイプ（`npm test | tee log` など）で終わっていて、テストが失敗してもステップが成功します。",
+            fails,
+            "`|| true` などを削除してください。ログを残したいパイプは、ステップに `shell: bash` を指定するか（GitHub は `bash -eo pipefail` で実行します）、`set -o pipefail` を先に書いてください。",
+        );
+    }
+    if !unknowns.is_empty() {
+        return Outcome::unknown(
+            "パイプしたテストの失敗がステップの失敗になるかを確認できません",
+            &unknowns,
+            "パイプでテストを流すステップには `shell: bash` を明示すると静的に確認できます。",
+        );
+    }
+    Outcome::pass("テストの行は失敗を打ち消していません（テストが実際に成功するかは確認していません）。", passes)
 }

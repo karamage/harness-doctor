@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Harness Doctor — Static, Read-Only Linter for AI-Agent-Ready Repositories</title>
-  <meta name="description" content="harness-doctor is a static, read-only Rust CLI linter that audits AGENTS.md, CLAUDE.md, SKILL.md, lockfiles, specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 30 deterministic rules — with zero execution, zero network, and zero LLM calls.">
+  <meta name="description" content="harness-doctor is a static, read-only Rust CLI linter that audits AGENTS.md, CLAUDE.md, SKILL.md, lockfiles, specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 43 deterministic rules — with zero execution, zero network, and zero LLM calls.">
   <meta name="keywords" content="harness-doctor, AGENTS.md linter, CLAUDE.md validator, SKILL.md linter, Claude Code hooks, harness engineering, agent readiness, AI coding agents, static analysis, GitHub Actions continue-on-error, Rust CLI, read-only linter">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="canonical" href="https://karamage.github.io/harness-doctor/">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Harness Doctor">
   <meta property="og:title" content="Harness Doctor — Static, Read-Only Linter for AI-Agent-Ready Repos">
-  <meta property="og:description" content="Audit AGENTS.md, CLAUDE.md, SKILL.md, GitHub Actions CI, Claude Code hooks, and loop limits with 30 deterministic rules. Zero execution. Zero network. Zero LLM calls.">
+  <meta property="og:description" content="Audit AGENTS.md, CLAUDE.md, SKILL.md, GitHub Actions CI, Claude Code hooks, and loop limits with 43 deterministic rules. Zero execution. Zero network. Zero LLM calls.">
   <meta property="og:url" content="https://karamage.github.io/harness-doctor/">
   <meta property="og:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -23,7 +23,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Harness Doctor — Static Readiness Linter for AI-Agent Repos">
-  <meta name="twitter:description" content="7 areas, 30 deterministic rules for AGENTS.md, CLAUDE.md, SKILL.md, GitHub CI, Claude hooks &amp; loop limits. Pure read-only Rust CLI.">
+  <meta name="twitter:description" content="7 areas, 43 deterministic rules for AGENTS.md, CLAUDE.md, SKILL.md, GitHub CI, Claude hooks &amp; loop limits. Pure read-only Rust CLI.">
   <meta name="twitter:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,12 +40,12 @@
         "name": "harness-doctor",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Linux",
-        "softwareVersion": "0.1.0",
+        "softwareVersion": "0.2.0",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://karamage.github.io/harness-doctor/",
         "codeRepository": "https://github.com/karamage/harness-doctor",
         "programmingLanguage": "Rust",
-        "description": "Static, read-only CLI linter for AI-agent-ready repositories checking AGENTS.md, CLAUDE.md, SKILL.md, environment lockfiles, verifiable specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 30 rules.",
+        "description": "Static, read-only CLI linter for AI-agent-ready repositories checking AGENTS.md, CLAUDE.md, SKILL.md, environment lockfiles, verifiable specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 43 rules.",
         "keywords": "AGENTS.md linter, CLAUDE.md validator, SKILL.md validator, Claude Code, harness engineering, agent readiness, static analysis, Rust CLI"
       },
       {
@@ -90,7 +90,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#demo">Demo</a>
-        <a href="#rules">30 Rules</a>
+        <a href="#rules">43 Rules</a>
         <a href="#compare">Compare</a>
         <a href="#ci">CI Setup</a>
         <a href="#security">Security</a>
@@ -107,10 +107,10 @@
     <!-- Hero -->
     <section class="hero" style="border-top:0;">
       <div class="container">
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MIT License · v0.1 · Read-Only</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MIT License · v0.2 · Read-Only</div>
         <h1>Check your AI coding harness <span class="grad-text">before handing over the keyboard.</span></h1>
         <p class="hero-sub">
-          <strong>harness-doctor</strong> is an offline, static <strong>AGENTS.md / CLAUDE.md / SKILL.md validator</strong>, <strong>GitHub Actions CI checker</strong>, and <strong>Claude Code guardrails linter</strong> unified into one Rust binary. Audit <strong>7 harness areas</strong> with <strong>30 deterministic rules</strong> — with exact file/line evidence, actionable fixes, and honest <code>unknown</code> reporting.
+          <strong>harness-doctor</strong> is an offline, static <strong>AGENTS.md / CLAUDE.md / SKILL.md validator</strong>, <strong>GitHub Actions CI checker</strong>, and <strong>Claude Code guardrails linter</strong> unified into one Rust binary. Audit <strong>7 harness areas</strong> with <strong>43 deterministic rules</strong> — with exact file/line evidence, actionable fixes, and honest <code>unknown</code> reporting.
         </p>
 
         <div class="install-box">
@@ -120,12 +120,12 @@
 
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">Star on GitHub</a>
-          <a class="btn btn-secondary" href="#rules">Explore All 30 Rules</a>
+          <a class="btn btn-secondary" href="#rules">Explore All 43 Rules</a>
           <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md" target="_blank" rel="noopener">Full Rule Spec</a>
         </div>
 
         <div class="pill-row">
-          <span class="stat-pill"><span class="dot dot-emerald"></span>7 Areas · 30 Rules</span>
+          <span class="stat-pill"><span class="dot dot-emerald"></span>7 Areas · 43 Rules</span>
           <span class="stat-pill"><span class="dot dot-sky"></span>Zero Execution</span>
           <span class="stat-pill"><span class="dot dot-violet"></span>Zero Network · Zero LLM</span>
           <span class="stat-pill"><span class="dot dot-amber"></span>Byte-Identical JSON v1</span>
@@ -148,7 +148,7 @@
               <button class="demo-tab active" type="button" data-scenario="ver004">VER-004: False-Green CI</button>
               <button class="demo-tab" type="button" data-scenario="lop003">LOP-003: Missing Escalation</button>
               <button class="demo-tab" type="button" data-scenario="empty">Empty Repo (unknown)</button>
-              <button class="demo-tab" type="button" data-scenario="ready">examples/ready (30/30)</button>
+              <button class="demo-tab" type="button" data-scenario="ready">examples/ready (43/43)</button>
             </div>
             <div class="mode-switch" role="group" aria-label="Output format">
               <button class="mode-btn active" type="button" data-mode="human">Human</button>
@@ -199,37 +199,37 @@
       </div>
     </section>
 
-    <!-- Interactive 30-Rule Explorer -->
+    <!-- Interactive 43-Rule Explorer -->
     <section id="rules">
       <div class="container">
         <div class="sec-head">
           <div class="sec-label">Interactive Reference</div>
-          <h2>Explore all 30 rules across 7 harness areas</h2>
+          <h2>Explore all 43 rules across 7 harness areas</h2>
           <p>Filter by area, severity, or search keywords like <code>AGENTS.md</code>, <code>continue-on-error</code>, <code>Bash(*)</code>, <code>symlink</code>, or <code>max_iterations</code>.</p>
         </div>
 
         <div class="explorer-controls">
           <div class="explorer-top">
             <input id="rule-search" class="search-input" type="search" placeholder="Search rules (e.g., AGENTS.md, VER-004, continue-on-error, hooks, loop)..." aria-label="Search rules">
-            <span class="rule-count" id="rule-count">Showing 30 of 30 rules</span>
+            <span class="rule-count" id="rule-count">Showing 43 of 43 rules</span>
           </div>
 
           <div class="filter-row" role="group" aria-label="Filter by area">
-            <button class="chip active" type="button" data-area="all">all (30)</button>
-            <button class="chip" type="button" data-area="context">context (5)</button>
-            <button class="chip" type="button" data-area="environment">environment (4)</button>
+            <button class="chip active" type="button" data-area="all">all (43)</button>
+            <button class="chip" type="button" data-area="context">context (10)</button>
+            <button class="chip" type="button" data-area="environment">environment (7)</button>
             <button class="chip" type="button" data-area="specification">specification (4)</button>
-            <button class="chip" type="button" data-area="verification">verification (5)</button>
-            <button class="chip" type="button" data-area="guardrails">guardrails (4)</button>
+            <button class="chip" type="button" data-area="verification">verification (6)</button>
+            <button class="chip" type="button" data-area="guardrails">guardrails (8)</button>
             <button class="chip" type="button" data-area="loop">loop (4)</button>
             <button class="chip" type="button" data-area="observability">observability (4)</button>
           </div>
 
           <div class="filter-row" role="group" aria-label="Filter by severity">
             <button class="chip active" type="button" data-sev="all">all severities</button>
-            <button class="chip" type="button" data-sev="critical">critical (4)</button>
-            <button class="chip" type="button" data-sev="warning">warning (18)</button>
-            <button class="chip" type="button" data-sev="info">info (8)</button>
+            <button class="chip" type="button" data-sev="critical">critical (6)</button>
+            <button class="chip" type="button" data-sev="warning">warning (28)</button>
+            <button class="chip" type="button" data-sev="info">info (9)</button>
           </div>
         </div>
 
@@ -259,7 +259,7 @@
             <tbody>
               <tr>
                 <td>Covers all 7 harness layers (Context, Env, Specs, CI, Guardrails, Loops, Observability)</td>
-                <td class="yes">Yes (30 rules)</td>
+                <td class="yes">Yes (43 rules)</td>
                 <td class="no">Context only</td>
                 <td class="no">Varies</td>
               </tr>
@@ -412,15 +412,15 @@ let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
           </details>
           <details class="faq">
             <summary>Does a 100/100 score mean my repository is safe for full AI autonomy?</summary>
-            <p>No. Score measures static harness satisfaction only — not whether tests actually pass, how thorough they are, or whether branch protection is enforced on GitHub. For this reason, <code>autonomy_level</code> is intentionally <code>null</code> in v0.1.</p>
+            <p>No. Score measures static harness satisfaction only — not whether tests actually pass, how thorough they are, or whether branch protection is enforced on GitHub. For this reason, <code>autonomy_level</code> is intentionally <code>null</code> in v0.2.</p>
           </details>
           <details class="faq">
             <summary>What language is the CLI output in?</summary>
             <p>All CLI flags, rule IDs (<code>CTX-002</code>, <code>VER-004</code>, etc.), statuses (<code>pass</code>, <code>fail</code>, <code>unknown</code>, <code>na</code>), severities, categories, evidence paths, and <code>harness-doctor/v1</code> JSON keys are English and locale-independent. Human-readable terminal prose is currently in Japanese; PRs and issues for English terminal localization are welcome on GitHub.</p>
           </details>
           <details class="faq">
-            <summary>Which ecosystems are supported in v0.1?</summary>
-            <p>v0.1 checks root <code>AGENTS.md</code> and <code>CLAUDE.md</code>, <code>SKILL.md</code> under <code>.claude/skills/</code> and <code>.agents/skills/</code>, Node.js (<code>npm</code>, <code>pnpm</code>, <code>yarn</code>, <code>bun</code>) and Rust (<code>Cargo.toml</code>), Markdown specs, GitHub Actions workflows, <code>.claude/settings.json</code>, <code>CODEOWNERS</code>, and loop frame / worker declarations.</p>
+            <summary>Which ecosystems are supported in v0.2?</summary>
+            <p>v0.2 checks root <code>AGENTS.md</code> and <code>CLAUDE.md</code>, path-scoped rules in <code>.claude/rules/</code>, <code>.cursor/rules/</code> and <code>.github/instructions/</code>, <code>SKILL.md</code> under <code>.claude/skills/</code> and <code>.agents/skills/</code>, Node.js (<code>npm</code>, <code>pnpm</code>, <code>yarn</code>, <code>bun</code>) and Rust (<code>Cargo.toml</code>) with runtime pins and Makefile targets, Markdown specs, GitHub Actions workflows, <code>.claude/settings.json</code>, <code>.codex/config.toml</code>, MCP configs (<code>.mcp.json</code>, <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>), <code>CODEOWNERS</code>, and loop frame / worker declarations.</p>
           </details>
         </div>
       </div>

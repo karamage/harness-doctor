@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Harness Doctor — AI開発向けリポジトリの静的診断CLI（7領域・30ルール）</title>
-  <meta name="description" content="harness-doctorは、AGENTS.md・CLAUDE.md・SKILL.md・ロックファイル・仕様・GitHub Actions CI・Claude Codeフックと権限・反復ループ上限を7領域・30ルールで静的に診断するRust製CLIです。読み取り専用、通信なし、LLM呼び出しゼロ。">
+  <title>Harness Doctor — AI開発向けリポジトリの静的診断CLI（7領域・43ルール）</title>
+  <meta name="description" content="harness-doctorは、AGENTS.md・CLAUDE.md・SKILL.md・ロックファイル・仕様・GitHub Actions CI・Claude Codeフックと権限・反復ループ上限を7領域・43ルールで静的に診断するRust製CLIです。読み取り専用、通信なし、LLM呼び出しゼロ。">
   <meta name="keywords" content="harness-doctor, AGENTS.md リンター, CLAUDE.md チェック, SKILL.md, Claude Code フック, ハーネスエンジニアリング, AIコーディングエージェント, 静的解析, GitHub Actions, Rust CLI">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="canonical" href="https://karamage.github.io/harness-doctor/ja/">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Harness Doctor">
   <meta property="og:title" content="Harness Doctor — AI開発向けリポジトリの静的診断CLI">
-  <meta property="og:description" content="AGENTS.md・CLAUDE.md・SKILL.md・GitHub Actions CI・Claude Codeフック・反復上限を7領域・30ルールで静的診断。読み取り専用・通信ゼロ・決定的なJSON出力。">
+  <meta property="og:description" content="AGENTS.md・CLAUDE.md・SKILL.md・GitHub Actions CI・Claude Codeフック・反復上限を7領域・43ルールで静的診断。読み取り専用・通信ゼロ・決定的なJSON出力。">
   <meta property="og:url" content="https://karamage.github.io/harness-doctor/ja/">
   <meta property="og:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -23,7 +23,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Harness Doctor — AI開発向けリポジトリの静的診断CLI">
-  <meta name="twitter:description" content="7領域・30ルールでAGENTS.md・CLAUDE.md・CI・Claudeフック・反復上限を静的チェック。実行ゼロ・通信ゼロのRust製CLI。">
+  <meta name="twitter:description" content="7領域・43ルールでAGENTS.md・CLAUDE.md・CI・Claudeフック・反復上限を静的チェック。実行ゼロ・通信ゼロのRust製CLI。">
   <meta name="twitter:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,12 +39,12 @@
     "inLanguage": "ja",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux",
-    "softwareVersion": "0.1.0",
+    "softwareVersion": "0.2.0",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://karamage.github.io/harness-doctor/ja/",
     "codeRepository": "https://github.com/karamage/harness-doctor",
     "programmingLanguage": "Rust",
-    "description": "AIコーディングエージェントに開発を任せる前に、AGENTS.md・CLAUDE.md・SKILL.md・開発環境・仕様・GitHub Actions CI・ガードレール・反復上限・記録の7領域を30ルールで静的に診断する読み取り専用CLI。"
+    "description": "AIコーディングエージェントに開発を任せる前に、AGENTS.md・CLAUDE.md・SKILL.md・開発環境・仕様・GitHub Actions CI・ガードレール・反復上限・記録の7領域を43ルールで静的に診断する読み取り専用CLI。"
   }
   </script>
 </head>
@@ -57,7 +57,7 @@
       </a>
       <nav class="nav-links" aria-label="ナビゲーション">
         <a href="#demo">診断例</a>
-        <a href="#rules">30ルール検索</a>
+        <a href="#rules">43ルール検索</a>
         <a href="#compare">比較</a>
         <a href="#ci">CI導入</a>
         <a href="#security">安全性</a>
@@ -74,10 +74,10 @@
     <!-- Hero -->
     <section class="hero" style="border-top:0;">
       <div class="container">
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MITライセンス · v0.1 · 読み取り専用</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MITライセンス · v0.2 · 読み取り専用</div>
         <h1>AIに開発を任せる前に、<br><span class="grad-text">リポジトリのハーネスを静的診断する。</span></h1>
         <p class="hero-sub">
-          <strong>harness-doctor</strong>は、<code>AGENTS.md</code>・<code>CLAUDE.md</code>・<code>SKILL.md</code>、ロックファイル、仕様、GitHub Actions CI、<code>.claude/settings.json</code>のフックと権限、反復上限、CIの記録まで<strong>7領域・30ルール</strong>を一括チェックするオフラインのRust製CLIです。根拠となるファイル・行番号・直し方と「未確認事項（<code>unknown</code>）」をそのまま返します。
+          <strong>harness-doctor</strong>は、<code>AGENTS.md</code>・<code>CLAUDE.md</code>・<code>SKILL.md</code>、ロックファイル、仕様、GitHub Actions CI、<code>.claude/settings.json</code>のフックと権限、反復上限、CIの記録まで<strong>7領域・43ルール</strong>を一括チェックするオフラインのRust製CLIです。根拠となるファイル・行番号・直し方と「未確認事項（<code>unknown</code>）」をそのまま返します。
         </p>
 
         <div class="install-box">
@@ -87,12 +87,12 @@
 
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHubで見る</a>
-          <a class="btn btn-secondary" href="#rules">30ルールを検索する</a>
+          <a class="btn btn-secondary" href="#rules">43ルールを検索する</a>
           <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.md" target="_blank" rel="noopener">ルール仕様書（JA）</a>
         </div>
 
         <div class="pill-row">
-          <span class="stat-pill"><span class="dot dot-emerald"></span>7領域・30ルール</span>
+          <span class="stat-pill"><span class="dot dot-emerald"></span>7領域・43ルール</span>
           <span class="stat-pill"><span class="dot dot-sky"></span>コマンド実行ゼロ</span>
           <span class="stat-pill"><span class="dot dot-violet"></span>通信・LLM呼び出しゼロ</span>
           <span class="stat-pill"><span class="dot dot-amber"></span>決定的なJSON v1</span>
@@ -115,7 +115,7 @@
               <button class="demo-tab active" type="button" data-scenario="ver004">VER-004: 偽グリーンCI</button>
               <button class="demo-tab" type="button" data-scenario="lop003">LOP-003: 引き継ぎ先なし</button>
               <button class="demo-tab" type="button" data-scenario="empty">空ディレクトリ（unknown）</button>
-              <button class="demo-tab" type="button" data-scenario="ready">examples/ready（30/30）</button>
+              <button class="demo-tab" type="button" data-scenario="ready">examples/ready（43/43）</button>
             </div>
             <div class="mode-switch" role="group" aria-label="出力形式">
               <button class="mode-btn active" type="button" data-mode="human">Human</button>
@@ -166,37 +166,37 @@
       </div>
     </section>
 
-    <!-- Interactive 30-Rule Explorer -->
+    <!-- Interactive 43-Rule Explorer -->
     <section id="rules">
       <div class="container">
         <div class="sec-head">
-          <div class="sec-label">30ルール・エクスプローラー</div>
-          <h2>全7領域・30ルールの判定条件を絞り込む</h2>
+          <div class="sec-label">43ルール・エクスプローラー</div>
+          <h2>全7領域・43ルールの判定条件を絞り込む</h2>
           <p>領域・重要度・キーワード（例：<code>AGENTS.md</code>、<code>continue-on-error</code>、<code>Bash(*)</code>、<code>シンボリックリンク</code>、<code>max_iterations</code>）で即座に検索できます。</p>
         </div>
 
         <div class="explorer-controls">
           <div class="explorer-top">
             <input id="rule-search" class="search-input" type="search" placeholder="ルールを検索（例：AGENTS.md, VER-004, continue-on-error, フック, 反復）..." aria-label="ルールを検索">
-            <span class="rule-count" id="rule-count">30 / 30 ルールを表示中</span>
+            <span class="rule-count" id="rule-count">43 / 43 ルールを表示中</span>
           </div>
 
           <div class="filter-row" role="group" aria-label="領域で絞り込み">
-            <button class="chip active" type="button" data-area="all">すべて (30)</button>
-            <button class="chip" type="button" data-area="context">context (5)</button>
-            <button class="chip" type="button" data-area="environment">environment (4)</button>
+            <button class="chip active" type="button" data-area="all">すべて (43)</button>
+            <button class="chip" type="button" data-area="context">context (10)</button>
+            <button class="chip" type="button" data-area="environment">environment (7)</button>
             <button class="chip" type="button" data-area="specification">specification (4)</button>
-            <button class="chip" type="button" data-area="verification">verification (5)</button>
-            <button class="chip" type="button" data-area="guardrails">guardrails (4)</button>
+            <button class="chip" type="button" data-area="verification">verification (6)</button>
+            <button class="chip" type="button" data-area="guardrails">guardrails (8)</button>
             <button class="chip" type="button" data-area="loop">loop (4)</button>
             <button class="chip" type="button" data-area="observability">observability (4)</button>
           </div>
 
           <div class="filter-row" role="group" aria-label="重要度で絞り込み">
             <button class="chip active" type="button" data-sev="all">すべての重要度</button>
-            <button class="chip" type="button" data-sev="critical">critical (4)</button>
-            <button class="chip" type="button" data-sev="warning">warning (18)</button>
-            <button class="chip" type="button" data-sev="info">info (8)</button>
+            <button class="chip" type="button" data-sev="critical">critical (6)</button>
+            <button class="chip" type="button" data-sev="warning">warning (28)</button>
+            <button class="chip" type="button" data-sev="info">info (9)</button>
           </div>
         </div>
 
@@ -226,7 +226,7 @@
             <tbody>
               <tr>
                 <td>7領域すべての横断診断（指示書・環境・仕様・CI・ガードレール・反復・観測）</td>
-                <td class="yes">対応（30ルール）</td>
+                <td class="yes">対応（43ルール）</td>
                 <td class="no">指示書のみ</td>
                 <td class="no">ツールによる</td>
               </tr>
@@ -379,11 +379,11 @@ let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
           </details>
           <details class="faq">
             <summary>充足率 100/100 ならAIへ自律運転を任せて大丈夫ですか？</summary>
-            <p>いいえ。充足率は静的チェックの充足率であり、テストの成否や実効性、GitHub側のブランチ保護設定までは保証しません。そのため初版の<code>autonomy_level</code>は常に<code>null</code>（未判定）としています。</p>
+            <p>いいえ。充足率は静的チェックの充足率であり、テストの成否や実効性、GitHub側のブランチ保護設定までは保証しません。そのため現在の版の<code>autonomy_level</code>は常に<code>null</code>（未判定）としています。</p>
           </details>
           <details class="faq">
-            <summary>初版（v0.1）で対応している技術スタックは何ですか？</summary>
-            <p>ルートの<code>AGENTS.md</code>・<code>CLAUDE.md</code>、<code>.claude/skills/*/SKILL.md</code>・<code>.agents/skills/*/SKILL.md</code>、Node.js（npm/pnpm/yarn/bun）とRust（<code>Cargo.toml</code>）、Markdown仕様書、GitHub Actions、<code>.claude/settings.json</code>、<code>CODEOWNERS</code>、反復ループ宣言に対応しています。</p>
+            <summary>v0.2で対応している技術スタックは何ですか？</summary>
+            <p>ルートの<code>AGENTS.md</code>・<code>CLAUDE.md</code>、<code>.claude/rules/</code>・<code>.cursor/rules/</code>・<code>.github/instructions/</code>のルールファイル、<code>.claude/skills/*/SKILL.md</code>・<code>.agents/skills/*/SKILL.md</code>、Node.js（npm/pnpm/yarn/bun）とRust（<code>Cargo.toml</code>）とその版の固定・Makefileのターゲット、Markdown仕様書、GitHub Actions、<code>.claude/settings.json</code>・<code>.codex/config.toml</code>、MCPの設定（<code>.mcp.json</code>など）、<code>CODEOWNERS</code>、反復ループ宣言に対応しています。</p>
           </details>
         </div>
       </div>

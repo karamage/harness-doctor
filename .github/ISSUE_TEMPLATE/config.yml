@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Rule Reference (English)
     url: https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md
-    about: Check exact pass/fail/na/unknown semantics for all 30 rules
+    about: Check exact pass/fail/na/unknown semantics for all 43 rules
   - name: ルールリファレンス (日本語)
     url: https://github.com/karamage/harness-doctor/blob/main/docs/rules.md
-    about: 全30ルールの判定条件・na/unknown条件を確認する
+    about: 全43ルールの判定条件・na/unknown条件を確認する

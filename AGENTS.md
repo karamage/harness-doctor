@@ -24,7 +24,7 @@ cargo test --locked
 | 事実 | `src/facts/` | Markdown、YAML、JSON、TOML を解析し、「未設定」「不正」「未対応」「読めない」を区別した型にする |
 | ルール | `src/rules/` | `Facts` を受け取り `Outcome` を返す純粋関数。登録表は `src/rules/mod.rs` の `RULES` |
 | 集計 | `src/report.rs` | 結果の並び順、根拠の整列、スコアと coverage |
-| 表示 | `src/render/` | human と JSON |
+| 表示 | `src/render/` | human、JSON、Markdown、SARIF、GitHub の注釈、修正依頼文 |
 
 ## 守ること
 
@@ -38,7 +38,7 @@ cargo test --locked
 
 ## ルールを直す・足すとき
 
-1. `docs/rules.md` の該当する節を先に直し、判定条件と na・unknown の条件を決める
+1. `docs/rules.md`（と `docs/rules.en.md`）の該当する節を先に直し、判定条件と na・unknown の条件を決める。`harness explain` はこの表の行と段落をそのまま表示する
 2. 必要な事実を `src/facts/` に足す。「すべて」なのか「いずれか」なのかを決め、読めない対象をどちらに倒すかを書く
 3. `src/rules/<領域>.rs` に判定を書く。新しいルールなら `RULES` に登録する
 4. `tests/rules.rs` に成立と不成立の両方のテストを足す。受け入れ試験に関わるなら `specs/acceptance.md` に ID と `Verify:` を足す
@@ -48,9 +48,9 @@ cargo test --locked
 | ファイル | 内容 |
 |---|---|
 | `tests/contract.rs` | 受け入れ例 A〜D、JSON v1 の契約、決定性 |
-| `tests/cli.rs` | 終了コード、stdout と stderr、プライバシー、何も実行しないこと |
-| `tests/rules.rs` | 30 ルールそれぞれの成立と不成立、読み取りの上限とリンク |
+| `tests/cli.rs` | 終了コード、stdout と stderr、出力形式、`--baseline`・`--skip`、プライバシー、何も実行しないこと |
+| `tests/rules.rs` | 全ルールそれぞれの成立と不成立、読み取りの上限とリンク |
 | `tests/fixtures/` | 受け入れ例 A〜D の入力をそのまま置いたディレクトリ。記載したファイル以外を足さない |
-| `examples/ready/` | 30 ルールすべてを満たす見本。ルールを変えたらここも満点を保つ |
+| `examples/ready/` | 全ルールを満たす見本。ルールを変えたらここも満点を保つ |
 
 一時ディレクトリは `tests/common/mod.rs` の `Repo` で作る。追加のクレートは使っていない。

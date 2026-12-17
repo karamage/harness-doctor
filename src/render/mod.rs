@@ -1,8 +1,17 @@
-//! Output formats: human-readable Japanese text and JSON v1.
+//! Output formats: human-readable text, JSON v1, Markdown, SARIF, GitHub annotations and a
+//! fix prompt for coding agents. Every format shows the same evidence and nothing more.
 
+mod github;
 mod human;
+mod markdown;
+mod prompt;
+mod sarif;
 
+pub use github::github;
 pub use human::{human, HumanOptions};
+pub use markdown::markdown;
+pub use prompt::prompt;
+pub use sarif::sarif;
 
 use crate::report::Report;
 

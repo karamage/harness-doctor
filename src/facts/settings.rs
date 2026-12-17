@@ -26,6 +26,54 @@ pub struct SettingsObject {
     pub type_problems: Vec<Evidence>,
     pub hooks: Hooks,
     pub allow: Allow,
+    /// `permissions.defaultMode: "bypassPermissions"` and hook commands that start an agent
+    /// with its permission checks or sandbox turned off (GRD-005).
+    pub bypass: Vec<Evidence>,
+}
+
+/// Command-line flags that turn off an agent's permission prompts or sandbox.
+pub const BYPASS_FLAGS: [&str; 2] = ["--dangerously-skip-permissions", "--dangerously-bypass-approvals-and-sandbox"];
+
+pub const CODEX_CONFIG: &str = ".codex/config.toml";
+
+/// The project-scoped Codex CLI configuration.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CodexConfig {
+    Missing,
+    Unreadable(Reason),
+    Invalid,
+    Table(toml::Table),
+}
+
+impl CodexConfig {
+    /// Places that set `sandbox_mode = "danger-full-access"`, at the top level or in a profile.
+    pub fn full_access(&self) -> Vec<Evidence> {
+        let CodexConfig::Table(table) = self else { return Vec::new() };
+        let danger = |t: &toml::Table| t.get("sandbox_mode").and_then(|v| v.as_str()) == Some("danger-full-access");
+        let mut out = Vec::new();
+        if danger(table) {
+            out.push(Evidence::field(CODEX_CONFIG, "sandbox_mode"));
+        }
+        if let Some(profiles) = table.get("profiles").and_then(|p| p.as_table()) {
+            for (name, profile) in profiles {
+                if profile.as_table().is_some_and(danger) {
+                    out.push(Evidence::field(CODEX_CONFIG, format!("profiles.{name}.sandbox_mode")));
+                }
+            }
+        }
+        out
+    }
+}
+
+pub fn codex(snapshot: &Snapshot) -> CodexConfig {
+    match snapshot.read(CODEX_CONFIG) {
+        ReadOutcome::Missing => CodexConfig::Missing,
+        ReadOutcome::Unreadable(r) => CodexConfig::Unreadable(*r),
+        ReadOutcome::Text(text) => match text.parse::<toml::Table>() {
+            Ok(table) => CodexConfig::Table(table),
+            Err(_) => CodexConfig::Invalid,
+        },
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +83,8 @@ pub enum Hooks {
         commands: Vec<HookCommand>,
         /// Parts of `hooks` whose array structure is not as expected.
         invalid: Vec<Evidence>,
+        /// Commands that pass one of [`BYPASS_FLAGS`].
+        bypass: Vec<Evidence>,
     },
 }
 
@@ -136,6 +186,7 @@ fn complex_target(command: &str) -> HookTarget {
 fn hooks(snapshot: &Snapshot, hooks: &serde_json::Map<String, Value>) -> Hooks {
     let mut commands = Vec::new();
     let mut invalid = Vec::new();
+    let mut bypass = Vec::new();
     let mut bad = |field: String| invalid.push(Evidence::field(SETTINGS, field));
     for (event, groups) in hooks {
         let Some(groups) = groups.as_array() else {
@@ -152,10 +203,13 @@ fn hooks(snapshot: &Snapshot, hooks: &serde_json::Map<String, Value>) -> Hooks {
                 let hook_field = format!("{group_field}.hooks[{j}]");
                 match hook.get("type").and_then(Value::as_str) {
                     Some("command") => match hook.get("command").and_then(Value::as_str) {
-                        Some(cmd) => commands.push(HookCommand {
-                            evidence: Evidence::field(SETTINGS, format!("{hook_field}.command")),
-                            target: hook_target(snapshot, cmd),
-                        }),
+                        Some(cmd) => {
+                            let evidence = Evidence::field(SETTINGS, format!("{hook_field}.command"));
+                            if cmd.split_whitespace().any(|t| BYPASS_FLAGS.contains(&t)) {
+                                bypass.push(evidence.clone());
+                            }
+                            commands.push(HookCommand { evidence, target: hook_target(snapshot, cmd) });
+                        }
                         None => bad(format!("{hook_field}.command")),
                     },
                     Some(_) => {}
@@ -164,7 +218,7 @@ fn hooks(snapshot: &Snapshot, hooks: &serde_json::Map<String, Value>) -> Hooks {
             }
         }
     }
-    Hooks::Parsed { commands, invalid }
+    Hooks::Parsed { commands, invalid, bypass }
 }
 
 fn allow(permissions: Option<&Value>) -> Allow {
@@ -206,21 +260,32 @@ pub fn settings(snapshot: &Snapshot) -> Settings {
         Some(Value::Object(map)) => hooks(snapshot, map),
         Some(_) => {
             type_problems.push(Evidence::field(SETTINGS, "hooks"));
-            Hooks::Parsed { commands: Vec::new(), invalid: vec![Evidence::field(SETTINGS, "hooks")] }
+            Hooks::Parsed {
+                commands: Vec::new(),
+                invalid: vec![Evidence::field(SETTINGS, "hooks")],
+                bypass: Vec::new(),
+            }
         }
     };
     if root.get("permissions").is_some_and(|p| !p.is_object()) {
         type_problems.push(Evidence::field(SETTINGS, "permissions"));
     }
     let allow = allow(root.get("permissions"));
-    Settings::Object(SettingsObject { type_problems, hooks, allow })
+    let mut bypass = Vec::new();
+    if root.get("permissions").and_then(|p| p.get("defaultMode")).and_then(Value::as_str) == Some("bypassPermissions") {
+        bypass.push(Evidence::field(SETTINGS, "permissions.defaultMode"));
+    }
+    if let Hooks::Parsed { bypass: hook_bypass, .. } = &hooks {
+        bypass.extend(hook_bypass.iter().cloned());
+    }
+    Settings::Object(SettingsObject { type_problems, hooks, allow, bypass })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Codeowners {
     AllMissing,
     Unreadable { path: &'static str, reason: Reason },
-    Read { path: &'static str, rule_line: Option<usize> },
+    Read { path: &'static str, rule_line: Option<usize>, rules: Vec<super::codeowners::OwnerRule> },
 }
 
 pub fn codeowners(snapshot: &Snapshot) -> Codeowners {
@@ -236,7 +301,7 @@ pub fn codeowners(snapshot: &Snapshot) -> Codeowners {
                         !t.is_empty() && !t.starts_with('#') && t.split_whitespace().count() >= 2
                     })
                     .map(|l| l.number);
-                return Codeowners::Read { path, rule_line };
+                return Codeowners::Read { path, rule_line, rules: super::codeowners::parse(text) };
             }
         }
     }

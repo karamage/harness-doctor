@@ -1,13 +1,13 @@
 [package]
 name = "harness-doctor"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT"
 repository = "https://github.com/karamage/harness-doctor"
 homepage = "https://karamage.github.io/harness-doctor/"
 documentation = "https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md"
-description = "Static, read-only linter for AI-agent-ready repos (AGENTS.md, CLAUDE.md, SKILL.md, CI, hooks, loop limits)"
+description = "Static, read-only linter for AI-agent-ready repos (AGENTS.md, CLAUDE.md, SKILL.md, CI, hooks, MCP, secrets, loop limits)"
 readme = "README.md"
 keywords = ["agents-md", "claude-code", "ai-agents", "linter", "static-analysis"]
 categories = ["command-line-utilities", "development-tools"]

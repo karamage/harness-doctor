@@ -1,4 +1,4 @@
-//! The 30 rules of v0.1 (documented in docs/rules.md): the registry, and how outcomes are built.
+//! The 43 rules (documented in docs/rules.md): the registry, and how outcomes are built.
 //!
 //! A rule is a pure function from [`Facts`] to an [`Outcome`]. Rules never touch the file
 //! system. IDs are never reused for a different meaning.
@@ -99,17 +99,25 @@ macro_rules! rule {
     };
 }
 
-/// All 30 rules in canonical order.
-pub static RULES: [Rule; 30] = [
+/// All rules in canonical order: by category, then by ID.
+pub static RULES: [Rule; 43] = [
     rule!("CTX-001", Context, Warning, "指示書の本文", context::ctx001),
     rule!("CTX-002", Context, Critical, "指示書の参照先", context::ctx002),
     rule!("CTX-003", Context, Warning, "Skillsの定義", context::ctx003),
     rule!("CTX-004", Context, Warning, "Skill名の重複", context::ctx004),
     rule!("CTX-005", Context, Info, "指示書の二重管理", context::ctx005),
+    rule!("CTX-006", Context, Warning, "Claude CodeからのAGENTS.mdの読み込み", context::ctx006),
+    rule!("CTX-007", Context, Warning, "指示書のサイズ", context::ctx007),
+    rule!("CTX-008", Context, Warning, "指示書のリンク切れ", context::ctx008),
+    rule!("CTX-009", Context, Warning, "ルールファイルの書式", context::ctx009),
+    rule!("CTX-010", Context, Warning, "指示書の検証コマンド", context::ctx010),
     rule!("ENV-001", Environment, Warning, "ルートマニフェスト", environment::env001),
     rule!("ENV-002", Environment, Warning, "ロックファイル", environment::env002),
     rule!("ENV-003", Environment, Warning, "パッケージマネージャの一貫性", environment::env003),
     rule!("ENV-004", Environment, Info, "セットアップ手順", environment::env004),
+    rule!("ENV-005", Environment, Warning, "指示書のスクリプト参照", environment::env005),
+    rule!("ENV-006", Environment, Warning, "指示書のパッケージマネージャ", environment::env006),
+    rule!("ENV-007", Environment, Info, "実行環境の版の固定", environment::env007),
     rule!("SPC-001", Specification, Warning, "仕様ファイル", specification::spc001),
     rule!("SPC-002", Specification, Warning, "要件IDの宣言", specification::spc002),
     rule!("SPC-003", Specification, Warning, "要件IDの重複", specification::spc003),
@@ -119,10 +127,15 @@ pub static RULES: [Rule; 30] = [
     rule!("VER-003", Verification, Warning, "CIでのテスト実行", verification::ver003),
     rule!("VER-004", Verification, Critical, "テスト失敗の扱い", verification::ver004),
     rule!("VER-005", Verification, Warning, "プルリクエストでのCI", verification::ver005),
+    rule!("VER-006", Verification, Critical, "テスト失敗の握りつぶし", verification::ver006),
     rule!("GRD-001", Guardrails, Warning, "Claude Code設定の構文", guardrails::grd001),
     rule!("GRD-002", Guardrails, Critical, "フックのスクリプト", guardrails::grd002),
     rule!("GRD-003", Guardrails, Warning, "広すぎる許可", guardrails::grd003),
     rule!("GRD-004", Guardrails, Info, "コードオーナー", guardrails::grd004),
+    rule!("GRD-005", Guardrails, Warning, "権限確認とサンドボックスの無効化", guardrails::grd005),
+    rule!("GRD-006", Guardrails, Critical, "平文のシークレット", guardrails::grd006),
+    rule!("GRD-007", Guardrails, Warning, "MCPサーバーの定義", guardrails::grd007),
+    rule!("GRD-008", Guardrails, Info, "検証基盤のコードオーナー", guardrails::grd008),
     rule!("LOP-001", Loop, Critical, "反復回数の上限", loops::lop001),
     rule!("LOP-002", Loop, Warning, "終了条件", loops::lop002),
     rule!("LOP-003", Loop, Warning, "人への引き継ぎ先", loops::lop003),
@@ -151,10 +164,13 @@ mod tests {
     #[test]
     fn registry_has_unique_ids_and_expected_counts() {
         let ids: HashSet<&str> = RULES.iter().map(|r| r.id).collect();
-        assert_eq!(ids.len(), 30);
+        assert_eq!(ids.len(), RULES.len());
         let counts: Vec<usize> =
             Category::ALL.iter().map(|c| RULES.iter().filter(|r| r.category == *c).count()).collect();
-        assert_eq!(counts, vec![5, 4, 4, 5, 4, 4, 4]);
+        assert_eq!(counts, vec![10, 7, 4, 6, 8, 4, 4]);
+        let mut sorted: Vec<&str> = RULES.iter().map(|r| r.id).collect();
+        sorted.sort_by_key(|id| (Category::ALL.iter().position(|c| find(id).unwrap().category == *c), *id));
+        assert_eq!(sorted, RULES.iter().map(|r| r.id).collect::<Vec<_>>(), "registry is in canonical order");
     }
 
     #[test]

@@ -32,6 +32,7 @@ pub enum Reason {
     VirtualWorkspace,
     UnknownName,
     InvalidLimit,
+    MakefileIncomplete,
 }
 
 impl Reason {
@@ -63,6 +64,7 @@ impl Reason {
             Reason::VirtualWorkspace => "仮想ワークスペースだけで [package] がありません",
             Reason::UnknownName => "名前を確認できないSkillがあります",
             Reason::InvalidLimit => "max_iterations が正の整数でないため比較できません",
+            Reason::MakefileIncomplete => "include・パターンルール・変数を使う Makefile はターゲットを確定できません",
         }
     }
 }
@@ -94,6 +96,7 @@ impl Reason {
             Reason::OutsideRoot => "リポジトリ内のファイルを参照する",
             Reason::UnknownName => "CTX-003 の指摘を直して name を読めるようにする",
             Reason::InvalidLimit => "max_iterations を正の整数にする",
+            Reason::MakefileIncomplete => "指示書から呼ぶターゲットをルートの Makefile に直接書く",
             Reason::VirtualWorkspace => return None,
         })
     }

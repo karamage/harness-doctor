@@ -10,18 +10,19 @@
   <a href="https://github.com/karamage/harness-doctor/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/karamage/harness-doctor/actions/workflows/ci.yml/badge.svg"></a>
   <a href="Cargo.toml"><img alt="Rust 1.75+" src="https://img.shields.io/badge/rust-1.75%2B-orange"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="docs/rules.md"><img alt="7領域・30ルール" src="https://img.shields.io/badge/rules-30%20across%207%20areas-38bdf8"></a>
+  <a href="docs/rules.md"><img alt="7領域・43ルール" src="https://img.shields.io/badge/rules-43%20across%207%20areas-38bdf8"></a>
   <a href="#個人情報とファイルの扱い"><img alt="読み取り専用・通信なし" src="https://img.shields.io/badge/mode-read--only%20%C2%B7%20zero%20network-10b981"></a>
   <a href="README.md"><img alt="English" src="https://img.shields.io/badge/README-English-blue"></a>
 </p>
 
 <p align="center">
-  <a href="https://karamage.github.io/harness-doctor/ja/">公式サイト・30ルール検索</a> ·
+  <a href="https://karamage.github.io/harness-doctor/ja/">公式サイト・ルール検索</a> ·
   <a href="#なぜ-harness-doctor-なのか">背景</a> ·
   <a href="#他のツールとの違い">比較</a> ·
   <a href="#導入">導入</a> ·
   <a href="#使い方">使い方</a> ·
-  <a href="#診断する30ルール">30ルール</a> ·
+  <a href="#診断する43ルール">43ルール</a> ·
+  <a href="#出力形式">SARIFと修正プロンプト</a> ·
   <a href="#ciでの使い方">GitHub Actions</a> ·
   <a href="#結果の読み方と終了コード">スコアと終了コード</a> ·
   <a href="#個人情報とファイルの扱い">セキュリティ</a> ·
@@ -34,30 +35,37 @@
 
 AIコーディングエージェント（Claude Code、Codex、Cursorなど）に開発を任せる前に、リポジトリのどこを整えるべきかを静的に診断するRust製CLIツールです。
 
-`AGENTS.md`・`CLAUDE.md`・`SKILL.md`、開発環境、検証可能な仕様、GitHub Actions CI、ガードレール（`.claude/settings.json`・`CODEOWNERS`）、反復の上限、CIの記録。この7領域を30ルールで読み取り、根拠となるファイルと行・フィールド位置、直し方、そして「まだ静的に確認できていないこと（`unknown`）」を返します。最初の5分で、どこから直すべきかと何が未確認かを判断できます。
+`AGENTS.md`・`CLAUDE.md`・`SKILL.md`とパス別のルールファイル、開発環境、検証可能な仕様、GitHub Actions CI、ガードレール（`.claude/settings.json`・MCPの設定・平文のシークレット・`CODEOWNERS`）、反復の上限、CIの記録。この7領域を43ルールで読み取り、根拠となるファイルと行・フィールド位置、直し方、そして「まだ静的に確認できていないこと（`unknown`）」を返します。最初の5分で、どこから直すべきかと何が未確認かを判断できます。
 
 <div align="center">
 <img src="assets/demo-terminal.svg" alt="harness doctor が GitHub Actions の continue-on-error: true（VER-004）を検出する例" width="90%">
 </div>
 
-CIに`npm test`が書いてあっても、そのステップや親ジョブが`continue-on-error: true`で失敗を許容していれば、テスト呼び出しがある事実（`VER-003` pass）と失敗が無視される事実（`VER-004` critical fail）の両方を示します。テストが実際に通ったか、ブランチ保護が有効か、AIに自律権限を渡してよいかまでは推定しません。
+CIに`npm test`が書いてあっても、そのステップや親ジョブが`continue-on-error: true`だったり、pipefailのないシェルで`| tee test.log`に流していたりすれば、テスト呼び出しがある事実（`VER-003` pass）と失敗が消える事実（`VER-004`・`VER-006` critical fail）の両方を示します。テストが実際に通ったか、ブランチ保護が有効か、AIに自律権限を渡してよいかまでは推定しません。
+
+結果は、端末の表示、決定的なJSON、GitHub code scanning向けの**SARIF**、PRに付く**注釈**、ジョブサマリー向けのMarkdown、そしてClaude CodeやCodexにそのまま渡せる**修正依頼文**で受け取れます。
 
 ---
 
 ## なぜ Harness Doctor なのか
 
-AIコーディングエージェントにリポジトリを触らせる現場では、指示書やCI、ガードレールまわりの見落としがそのまま事故につながります。ハーネスエンジニアリングの土台として、次の4種類の欠陥を静的にあぶり出します。
+AIコーディングエージェントにリポジトリを触らせる現場では、指示書やCI、ガードレールまわりの見落としがそのまま事故につながります。ハーネスエンジニアリングの土台として、次のような欠陥を静的にあぶり出します。
 
-- `AGENTS.md`や`CLAUDE.md`に書いた`@docs/architecture.md`が移動・削除されたまま残っている（`CTX-002`）
-- CIのテストステップに`continue-on-error: true`が残り、壊れたPRが成功扱いになる（`VER-004`）
-- `.claude/settings.json`が実在しないフックスクリプトを呼んでいる（`GRD-002`）、あるいは`permissions.allow`に`Bash(*)`のような広すぎる許可がある（`GRD-003`）
+- `AGENTS.md`に規約を書いたのに、`CLAUDE.md`もあるせいでClaude Codeが読んでいない。`CLAUDE.md`の`@AGENTS.md`がバッククォートで囲まれていて効いていない（`CTX-006`）。32 KiBを超えた指示書の後半はCodexに読まれない（`CTX-007`）
+- `AGENTS.md`や`CLAUDE.md`に書いた`@docs/architecture.md`やリンク先が移動・削除されたまま残っている（`CTX-002`、`CTX-008`）。改名済みの`npm run typecheck`や、pnpmのリポジトリで`npm install`を指示している（`ENV-005`、`ENV-006`）
+- CIのテストステップに`continue-on-error: true`や`|| true`が残り、壊れたPRが成功扱いになる（`VER-004`、`VER-006`）
+- `.claude/settings.json`が実在しないフックスクリプトを呼んでいる（`GRD-002`）、`Bash(*)`のような広すぎる許可がある（`GRD-003`）、`bypassPermissions`や`danger-full-access`をクローンした全員に配っている（`GRD-005`）
+- `.mcp.json`にGitHubトークンが平文で書かれている（`GRD-006`）、MCPサーバーが非推奨のSSEやアーカイブ済みのパッケージを使っている（`GRD-007`）、AIが自分の合格基準を書き換えられるCIファイルに担当者がいない（`GRD-008`）
 - `max_iterations`（`LOP-001`）や`escalation_target`（`LOP-003`）が未指定のまま自律ループを動かしている
 
 ### 他のツールとの違い
 
 | 観点 | **harness-doctor** | Markdown専用の指示書リンター | LLMベースのスコアリングツール |
 |---|:---:|:---:|:---:|
-| 7領域すべてを横断診断（指示書・環境・仕様・CI・ガードレール・反復・観測） | **対応（30ルール）** | 指示書のみ | ツールによる |
+| 7領域すべてを横断診断（指示書・環境・仕様・CI・ガードレール・反復・観測） | **対応（43ルール）** | 指示書のみ | ツールによる |
+| 指示書と実体の突き合わせ（scripts、Makefileのターゲット、ロックファイル、リンク先） | **対応** | 一部のみ | ツールによる |
+| SARIF、GitHubの注釈、既存の指摘を受け入れるbaseline | **対応** | 一部のみ | 非対応 |
+| コーディングエージェント向けの修正依頼文（LLMを使わずに生成） | **対応** | 非対応 | LLMで生成 |
 | 完全オフライン・LLM呼び出しゼロ・テレメトリゼロ | **対応** | 概ね対応 | 非対応 |
 | 読み取り専用（フック・ビルド・`git`を一切実行しない） | **対応** | 対応 | 実行を伴うことが多い |
 | 読めない・判定不能な対象を`unknown`として理由つきで明示 | **対応** | 非対応 | 非対応 |
@@ -111,52 +119,110 @@ harness doctor
 # 1領域だけを、passとnaも含めて詳しく見る
 harness doctor ./my-app --only verification --verbose
 
-# 同梱の30ルール満点見本を診断してみる
+# 同梱の43ルール満点見本を診断してみる
 harness doctor examples/ready --verbose
+
+# 指摘をコーディングエージェントへの修正依頼文にしてコピーする
+harness doctor . --format prompt | pbcopy
+
+# ルールの判定条件をオフラインで読む
+harness explain VER-006
 
 # CI向け: warning以上のfailかunknownが1件でもあれば終了コード1
 harness doctor . --format json --fail-on warning --require-complete > doctor.json
 
 # criticalの指摘があっても終了コードは0のまま、レポートだけ残す
 harness doctor . --fail-on never
+
+# 既存のリポジトリに導入する: 今ある指摘は受け入れ、新しい指摘だけで落とす
+harness doctor . --format json --fail-on never > .harness-baseline.json
+harness doctor . --baseline .harness-baseline.json --fail-on warning
 ```
+
+| コマンド | 意味 |
+|---|---|
+| `harness doctor [PATH]` | リポジトリを診断する |
+| `harness rules [--format json]` | 全ルールの一覧を領域と重要度つきで表示する |
+| `harness explain <ルールID>` | ルールのpass・na・unknownの条件と直し方をオフラインで表示する |
 
 | 引数 | 意味 |
 |---|---|
 | `PATH` | 診断するディレクトリ。省略時は現在のディレクトリ。親のGitルートは探さない |
-| `--format human\|json` | 出力形式。既定は`human` |
+| `--format <形式>` | `human`（既定）、`json`、`sarif`、`github`、`markdown`、`prompt`のどれか。下の「出力形式」を参照 |
 | `--only <領域>` | `context` `environment` `specification` `verification` `guardrails` `loop` `observability`のどれか1つに絞る。選ばなかった領域は出力にも集計にも終了判定にも入らない |
 | `--fail-on critical\|warning\|never` | 終了コード1にするfailの重要度。既定は`critical`。`warning`はcriticalも含む |
 | `--require-complete` | 選択範囲に`unknown`が1件でもあれば終了コード1。`--fail-on never`より優先する |
+| `--min-score <N>` | 充足率が`N`（0〜100）未満なら終了コード1 |
+| `--skip <ID>` | 指定したルールを診断から除く。複数回、またはカンマ区切りで指定できる。未知のIDは終了コード2 |
+| `--baseline <FILE>` | 以前の`--format json`の結果を渡すと、そこにある`fail`と`unknown`（ルール・status・根拠のパスとフィールドが同じもの。行番号は比べない）を既知として終了コード・注釈・修正依頼文から外す。レポート自体は変わらない |
 | `--verbose` | human出力でpassとnaを含む全ルールと全根拠を表示する。JSONは常に全件なので変わらない |
+
+### 出力形式
+
+| `--format` | 用途 | 内容 |
+|---|---|---|
+| `human` | 端末（既定） | statusごとにまとめて表示。`--verbose`でpassとnaと全根拠も出す |
+| `json` | 自動処理、差分比較 | `harness-doctor/v1`。同じ入力ならバイト単位で一致する |
+| `sarif` | GitHub code scanning、IDE | SARIF 2.1.0。failは重要度に応じてerror・warning・note、unknownはnote。安定した`partialFingerprints`を持ち、`--baseline`を付けると`baselineState`も出す |
+| `github` | GitHub Actionsのログと差分画面 | 指摘ごとに`::error`・`::warning`・`::notice`を1行出す |
+| `markdown` | PRコメント、`$GITHUB_STEP_SUMMARY` | 集計表、根拠と直し方つきの指摘、折りたたんだpass |
+| `prompt` | Claude Code、Codex、Cursor | そのまま貼れる修正依頼文。守ること、各指摘の根拠・直し方・`harness explain`の案内を重要度順に並べる。レポートだけから作り、LLMは使わない |
+
+どの形式も根拠の情報は同じで、ファイルの本文、設定値、絶対パスは出しません。
 
 human出力では、診断の範囲、重大な指摘と確認不能の件数、全体と領域ごとの点数、failとunknownの根拠と改善案、自律レベルの注記が上から順に並びます。根拠は通常3件まで表示し、残りは件数のみ示します。端末に出すときだけ色がつき、`NO_COLOR`を設定すると無効になります。
 
 ---
 
-## 診断する30ルール
+## 診断する43ルール
 
 各ルールの判定条件、`na`と`unknown`になる条件、直し方は**[docs/rules.md](docs/rules.md)**（[English version](docs/rules.en.md)）にまとめています。
 
 | 領域 | ルール | 主に見るもの |
 |---|---|---|
-| **context** | `CTX-001`〜`005` | `AGENTS.md`と`CLAUDE.md`の本文、`@docs/foo.md`形式の参照先、Skillsの`name`と`description`、指示書の二重管理 |
-| **environment** | `ENV-001`〜`004` | ルートの`package.json`と`Cargo.toml`、ロックファイル、パッケージマネージャの一貫性、READMEのセットアップ手順 |
+| **context** | `CTX-001`〜`010` | `AGENTS.md`と`CLAUDE.md`の本文、`@docs/foo.md`形式の参照先、Skillsの`name`と`description`、指示書の二重管理、Claude Codeが`AGENTS.md`を読むか、32 KiBの上限、相対リンクの切れ、`.claude/rules`・`.cursor/rules`・`.github/instructions`の書式、検証コマンドの記載 |
+| **environment** | `ENV-001`〜`007` | ルートの`package.json`と`Cargo.toml`、ロックファイル、パッケージマネージャの一貫性、READMEのセットアップ手順、指示書の`npm run`や`make`の参照先、インストール手順とロックファイルの一致、Node.jsとRustの版の固定 |
 | **specification** | `SPC-001`〜`004` | 仕様ファイル、`- **ABC-001**`形式の要件ID、IDの重複、`Verify:`などによる検証への紐付け |
-| **verification** | `VER-001`〜`005` | テストの入口、GitHub Actions、CIでのテスト呼び出し、`continue-on-error`、`pull_request`での起動 |
-| **guardrails** | `GRD-001`〜`004` | `.claude/settings.json`の構文、フックが呼ぶスクリプトの存在、広すぎる`permissions.allow`、`CODEOWNERS` |
+| **verification** | `VER-001`〜`006` | テストの入口、GitHub Actions、CIでのテスト呼び出し、`continue-on-error`、`pull_request`での起動、`\|\| true`やpipefailのないパイプによる失敗の握りつぶし |
+| **guardrails** | `GRD-001`〜`008` | `.claude/settings.json`の構文、フックが呼ぶスクリプトの存在、広すぎる`permissions.allow`、`CODEOWNERS`、権限確認とサンドボックスの無効化、平文のシークレット、MCPサーバーの定義、CIと指示書のコードオーナー |
 | **loop** | `LOP-001`〜`004` | `max_iterations`、`exit_condition`、`escalation_target`、`stuck_threshold` |
 | **observability** | `OBS-001`〜`004` | `progress_file`、テスト結果のartifact保存、ジョブサマリー、テストステップの名前 |
 
-`critical`は`CTX-002`（参照切れ）、`VER-004`（テスト失敗の黙殺）、`GRD-002`（存在しないフック）、`LOP-001`（反復上限なし）の4件です。どれも、放置するとAIが誤った前提で動くか、止まるべきところで止まらなくなる問題を選んでいます。
+`critical`は`CTX-002`（参照切れ）、`VER-004`（テスト失敗の黙殺）、`VER-006`（`|| true`やパイプによる失敗の握りつぶし）、`GRD-002`（存在しないフック）、`GRD-006`（平文のシークレット。値は表示しません）、`LOP-001`（反復上限なし）の6件です。どれも、放置するとAIが誤った前提で動くか、止まるべきところで止まらなくなるか、取り返しのつかない漏えいにつながる問題を選んでいます。
 
-[examples/ready](examples/ready)は30ルールすべてを満たす最小のリポジトリで、各ファイルの書き方の見本として使えます。
+[examples/ready](examples/ready)は43ルールすべてを満たす最小のリポジトリで、各ファイルの書き方の見本として使えます。全ルールの一覧は`harness rules`、個別の判定条件は`harness explain <ID>`で確認できます。
 
 ---
 
 ## CIでの使い方
 
-GitHub Actionsでは、JSONをartifactに残しつつ、`critical`の指摘でジョブを落とせます。
+### 同梱のアクションを使う
+
+PRへの注釈、ジョブサマリーへのMarkdownレポート、code scanningへのSARIFのアップロードをまとめて行い、`critical`の指摘でジョブを落とします。リリースのバイナリは`SHA256SUMS.txt`で検証し、対応していない環境では`cargo install`でビルドします。
+
+```yaml
+name: harness-doctor
+on: [pull_request]
+permissions:
+  contents: read
+  security-events: write # sarif: true のときだけ必要
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: karamage/harness-doctor@v0.2.0
+        with:
+          fail-on: warning          # critical（既定）| warning | never
+          sarif: true               # code scanning のアラートにする
+          args: --require-complete  # --format 以外の harness doctor の引数
+```
+
+出力として`score`、`critical-failures`、`report`（JSONのパス）、`sarif-file`を受け取れます。
+
+### cargoで入れる
+
+JSONをartifactに残しつつ、`critical`の指摘でジョブを落とせます。
 
 ```yaml
 name: harness-doctor
@@ -173,6 +239,11 @@ jobs:
         run: cargo install --git https://github.com/karamage/harness-doctor --locked
       - name: Diagnose
         run: harness doctor . --format json --fail-on critical > doctor.json
+      - name: Annotate and summarize
+        if: always()
+        run: |
+          harness doctor . --format github --fail-on never
+          harness doctor . --format markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -211,11 +282,12 @@ coverage   = floor(100 * (pass + fail) / applicable)  # 静的に判定できた
 |---|---:|---|
 | `--help`や`--version`の正しい呼び出し | `0` | 標準出力に説明 |
 | 引数エラー、ルートが存在しない・開けない・ディレクトリでない、診断全体を完了できない内部エラー | `2` | 標準出力は空。標準エラーに短い理由のみ |
-| `--require-complete`でunknownがある | `1` | 完全なレポート |
-| `--fail-on`の対象になるfailがある | `1` | 完全なレポート |
+| `--require-complete`でunknownがある（`--baseline`にあるものを除く） | `1` | 完全なレポート |
+| `--fail-on`の対象になるfailがある（`--baseline`にあるものを除く） | `1` | 完全なレポート |
+| `--min-score`を指定し、充足率がそれ未満 | `1` | 完全なレポート |
 | それ以外 | `0` | 完全なレポート |
 
-個々のファイルの構文エラーや読めないファイルは、終了コード2ではなく診断結果に含めます。スコアによる暗黙の終了条件はありません。
+個々のファイルの構文エラーや読めないファイルは、終了コード2ではなく診断結果に含めます。スコアで終了コードが変わるのは`--min-score`を指定したときだけです。
 
 <details>
 <summary><strong>JSONの形（スキーマ ID: <code>harness-doctor/v1</code>）</strong></summary>
@@ -225,7 +297,7 @@ coverage   = floor(100 * (pass + fail) / applicable)  # 静的に判定できた
 ```json
 {
   "schema": "harness-doctor/v1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mode": "static",
   "scope": ["loop"],
   "autonomy_level": null,
@@ -247,16 +319,19 @@ coverage   = floor(100 * (pass + fail) / applicable)  # 静的に判定できた
 </details>
 
 <details>
-<summary><strong>対応している技術（v0.1）</strong></summary>
+<summary><strong>対応している技術（v0.2）</strong></summary>
 
-| 対象 | 初版で読むもの |
+| 対象 | 読むもの |
 |---|---|
-| 指示書 | ルートの`AGENTS.md`、`CLAUDE.md` |
+| 指示書 | ルートの`AGENTS.md`、`CLAUDE.md`（`CLAUDE.md -> AGENTS.md`のシンボリックリンクはリンクの文字列だけで判定し、追わない） |
+| パス別のルール | `.claude/rules/**/*.md`、`.cursor/rules/**/*.mdc`、`.github/instructions/**/*.instructions.md` |
 | Skills | `.claude/skills/*/SKILL.md`、`.agents/skills/*/SKILL.md` |
-| 言語 | ルートの`package.json`（npm、pnpm、yarn、bun）と`Cargo.toml` |
+| 言語 | ルートの`package.json`（npm、pnpm、yarn、bun）と`Cargo.toml`、ルートの`Makefile`のターゲット |
+| 実行環境の版 | `.nvmrc`、`.node-version`、`.tool-versions`、`mise.toml`、`rust-toolchain(.toml)`、`engines`、`volta`、`rust-version` |
 | 仕様 | `spec.md`、`SPEC.md`、`specs/**/*.md`、`docs/specs/**/*.md` |
 | CI | GitHub Actionsの`.github/workflows/*.yml`と`*.yaml` |
-| ガードレール | `.claude/settings.json`、`CODEOWNERS`（`.github/`、ルート、`docs/`の順で最初の1件） |
+| ガードレール | `.claude/settings.json`、`.codex/config.toml`、`CODEOWNERS`（`.github/`、ルート、`docs/`の順で最初の1件） |
+| MCP | `.mcp.json`、`.cursor/mcp.json`、`.vscode/mcp.json`、`.codex/config.toml`の`[mcp_servers]` |
 | 反復処理 | CC Harness Studioの`.harness/workflows/*.md`の`loop_frames`、仕様のfront matterの`worker` |
 
 CIではmacOSとLinux（`ubuntu-latest`）を対象にしています。
@@ -267,10 +342,12 @@ CIではmacOSとLinux（`ubuntu-latest`）を対象にしています。
 
 ## 診断の限界
 
-静的な読み取りで判断できる範囲には限りがあります。初版では以下を判断しません。
+静的な読み取りで判断できる範囲には限りがあります。v0.2では以下を判断しません。
 
 - テストが実際に通るか、テストに意味があるか、実行時間や費用
 - 自然言語の意味の矛盾（`CTX-005`は`AGENTS.md`と`CLAUDE.md`が実質同一かどうかだけを見る）
+- すべての秘密情報（`GRD-006`は誤検知の少ない既知のトークン形式だけを見る。専用のシークレットスキャナーの代わりではない）
+- MCPサーバーが信頼できるか、フックのスクリプトが何をするか（サーバーは起動せず、スクリプトは読まない）
 - ブランチ保護、必須チェック、`CODEOWNERS`の承認強制、担当者の実在、AIに渡す実効権限
 - Node.js・Rust以外のビルド、GitHub Actions以外のCI、モノレポのパッケージごとの評価、ユーザー全体の設定
 
@@ -283,7 +360,7 @@ CIではmacOSとLinux（`ubuntu-latest`）を対象にしています。
 - 診断はローカルで完結し、外部へは何も送りません。テレメトリもありません。
 - 読む範囲は対応表のパスに限り、`.git`、`node_modules`、`target`、`dist`、`vendor`、`.next`、`.venv`は列挙しません。
 - `.env`、`.env.*`、`*.pem`、`*.key`、`*.local.*`は、参照先として名前が出てきても本文を開きません。ロックファイル、`@`参照の参照先、フックが呼ぶスクリプトはルート内に通常ファイルとしてあるかどうかだけを確かめ、中身は読みません。
-- シンボリックリンクはルート引数だけを実体に解決し、その配下ではファイルもディレクトリも追いません。ルートの外やホームディレクトリの設定、グローバルなGit設定には依存しません。
+- シンボリックリンクはルート引数だけを実体に解決し、その配下ではファイルもディレクトリも追いません。ルートの`CLAUDE.md`と`AGENTS.md`がシンボリックリンクのときだけ、`CLAUDE.md -> AGENTS.md`の形かを見るためにリンクの文字列を読みます。ルートの外やホームディレクトリの設定、グローバルなGit設定には依存しません。
 - 出力に含めるのはルート相対パス、行番号、規定のフィールド位置だけです。端末に表示するパスの制御文字と双方向テキスト制御文字はエスケープします。
 - 1ファイル1 MiB、合計32 MiB、候補ファイル2,000件、深さ12階層を読み取りの上限にしています。超えた入力は理由つきの`unknown`になります。
 

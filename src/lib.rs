@@ -2,7 +2,7 @@
 //!
 //! A static, read-only diagnosis of how ready a repository is to hand development over to an
 //! AI agent: instructions, environment, specifications, verification, guardrails, loop limits
-//! and observability — 7 areas, 30 rules, each with evidence and a concrete fix.
+//! and observability — 7 areas, 43 rules, each with evidence and a concrete fix.
 //!
 //! The pipeline is `scan → facts → rules → report → render`:
 //!
@@ -18,6 +18,8 @@
 //! Diagnosis never runs commands, never touches the network, never writes, and never follows
 //! symbolic links below the root.
 
+pub mod baseline;
+pub mod explain;
 pub mod facts;
 pub mod reason;
 pub mod render;
@@ -25,6 +27,7 @@ pub mod report;
 pub mod rules;
 pub mod scan;
 
+pub use baseline::Baseline;
 pub use report::{Category, Evidence, Report, RuleResult, Severity, Status, Summary};
 pub use scan::Limits;
 
@@ -42,6 +45,8 @@ pub struct Options {
     pub scope: Vec<Category>,
     /// Reading limits. The default is the product setting.
     pub limits: Limits,
+    /// Rule IDs to leave out of the report entirely.
+    pub skip: Vec<String>,
 }
 
 impl Options {
@@ -90,7 +95,8 @@ pub fn diagnose(root: &Path, options: &Options) -> Result<Report, Error> {
     let snapshot = scan::Snapshot::load(&real, options.limits);
     let facts = facts::Facts::gather(&snapshot);
     let scope = options.effective_scope();
-    let results = rules::evaluate(&facts, &scope);
+    let results =
+        rules::evaluate(&facts, &scope).into_iter().filter(|r| !options.skip.iter().any(|s| s == r.id)).collect();
     Ok(Report::new(scope, results))
 }
 
@@ -116,9 +122,20 @@ impl FailOn {
 /// Exit code for a complete report (see README「終了コード」): 1 when `require_complete` and any `unknown`,
 /// or when any `fail` has a severity selected by `fail_on`; otherwise 0.
 pub fn exit_code(report: &Report, fail_on: FailOn, require_complete: bool) -> i32 {
-    if require_complete && report.summary.unknown > 0 {
+    exit_code_with_baseline(report, fail_on, require_complete, None)
+}
+
+/// Like [`exit_code`], but results already present in `baseline` do not count.
+pub fn exit_code_with_baseline(
+    report: &Report,
+    fail_on: FailOn,
+    require_complete: bool,
+    baseline: Option<&Baseline>,
+) -> i32 {
+    let new = |r: &&RuleResult| baseline.map_or(true, |b| !b.is_known(r));
+    if require_complete && report.results.iter().filter(new).any(|r| r.status == Status::Unknown) {
         return 1;
     }
-    let failing = report.results.iter().any(|r| r.status == Status::Fail && fail_on.includes(r.severity));
+    let failing = report.results.iter().filter(new).any(|r| r.status == Status::Fail && fail_on.includes(r.severity));
     i32::from(failing)
 }
