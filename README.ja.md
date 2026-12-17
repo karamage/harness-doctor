@@ -21,6 +21,7 @@
   <a href="#他のツールとの違い">比較</a> ·
   <a href="#導入">導入</a> ·
   <a href="#使い方">使い方</a> ·
+  <a href="#ideで使う-cc-harness-studio">IDE</a> ·
   <a href="#診断する43ルール">43ルール</a> ·
   <a href="#出力形式">SARIFと修正プロンプト</a> ·
   <a href="#ciでの使い方">GitHub Actions</a> ·
@@ -171,6 +172,24 @@ harness doctor . --baseline .harness-baseline.json --fail-on warning
 どの形式も根拠の情報は同じで、ファイルの本文、設定値、絶対パスは出しません。
 
 human出力では、診断の範囲、重大な指摘と確認不能の件数、全体と領域ごとの点数、failとunknownの根拠と改善案、自律レベルの注記が上から順に並びます。根拠は通常3件まで表示し、残りは件数のみ示します。端末に出すときだけ色がつき、`NO_COLOR`を設定すると無効になります。
+
+---
+
+## IDEで使う: CC Harness Studio
+
+指摘を画面で見ながら直したいときは、**[CC Harness Studio](https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check)** の **Doctor** 画面を使えます。harness-doctor `v0.2.0` を組み込んでおり、同じ43ルールを同じく静的・読み取り専用・通信なしで実行します。そのうえで、レポートから修正までを次の操作でつなぎます。
+
+- **スコアと7領域の集計**: ファイルを編集したりリポジトリを切り替えたりすると、その場で更新されます
+- **根拠の表示**: `AGENTS.md:22`や`mcpServers.postgres.args[1]`のような根拠をクリックすると、組み込みエディタで該当行が強調されます
+- **Quick FixとFix All**: 自動で直せるルール（`CTX-001/003/005/006/010`、`SPC-001/002/004`、`GRD-003/005`、`LOP-001/002/003`、`OBS-001`）の修正を差分で確認してから適用します。適用前にスナップショットを取るので、元に戻せます
+- **ベースラインとの比較**: 各指摘を新規・既知・解消済みに分けて表示します
+- **書き出し**: 修正依頼文（レポート全体か1ルール分）、`harness-doctor/v1`のJSON、SARIF、Markdown、GitHubの注釈、選んだ範囲とスキップ設定に合わせたGitHub ActionsのYAML
+
+<p align="center">
+  <a href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check"><img src="site/assets/studio-doctor.jpg" alt="CC Harness StudioのDoctor画面。7領域の集計、指摘の一覧、AGENTS.mdの22行目で強調されたCTX-002の根拠" width="880"></a>
+</p>
+
+ターミナルからは`cc-harness-studio doctor <PATH>`でも同じ診断を実行できます。CIや端末だけで使うなら、このリポジトリの`harness`コマンドで足ります。
 
 ---
 

@@ -93,6 +93,7 @@
         <a href="#rules">43 Rules</a>
         <a href="#compare">Compare</a>
         <a href="#ci">CI Setup</a>
+        <a href="#studio">IDE</a>
         <a href="#security">Security</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -359,6 +360,49 @@ for result in &amp;report.results {
 print!("{}", render::json(&amp;report));
 let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CC Harness Studio -->
+    <section id="studio">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Interactive IDE</div>
+          <h2>Fix findings visually in CC Harness Studio</h2>
+          <p><a href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">CC Harness Studio</a> embeds harness-doctor <code>v0.2.0</code> as its <strong>Doctor</strong> view. It runs the same 43 rules — still static, read-only, and offline — and turns each finding into a jump-to-line, review-then-apply workflow.</p>
+        </div>
+
+        <a class="studio-shot" href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">
+          <img src="assets/studio-doctor.jpg" width="1600" height="1000" loading="lazy" alt="CC Harness Studio Doctor view: 7-area scorecard, finding list, and CTX-002 evidence highlighted on line 22 of AGENTS.md">
+        </a>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">LIVE SCORE</span>
+            <h3>7-area scorecard</h3>
+            <p>Score, coverage, and per-area pass/fail/unknown update as you edit files or switch repositories.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">EVIDENCE</span>
+            <h3>Jump to the line</h3>
+            <p>Click <code>AGENTS.md:22</code> or a field such as <code>permissions.allow[0]</code> to open the highlighted line in an embedded editor.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">QUICK FIX</span>
+            <h3>Review, then apply</h3>
+            <p>14 rules across 5 areas have a Quick Fix: review its diff, apply it (or Fix All), and roll back from a snapshot.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">BASELINE &amp; EXPORT</span>
+            <h3>New, known, resolved</h3>
+            <p>Compare against a saved baseline, then export fix prompts, <code>harness-doctor/v1</code> JSON, SARIF, Markdown, annotations, or a ready-made GitHub Actions YAML.</p>
+          </div>
+        </div>
+
+        <div class="studio-cta">
+          <a class="btn btn-primary" href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">See Harness Doctor IDE</a>
+          <a class="btn btn-secondary" href="https://karamage.github.io/cc-harness-studio/" target="_blank" rel="noopener">CC Harness Studio website</a>
         </div>
       </div>
     </section>

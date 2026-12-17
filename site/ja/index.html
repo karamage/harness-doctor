@@ -60,6 +60,7 @@
         <a href="#rules">43ルール検索</a>
         <a href="#compare">比較</a>
         <a href="#ci">CI導入</a>
+        <a href="#studio">IDE</a>
         <a href="#security">安全性</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -326,6 +327,49 @@ for result in &amp;report.results {
 print!("{}", render::json(&amp;report));
 let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CC Harness Studio -->
+    <section id="studio">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">IDEで使う</div>
+          <h2>CC Harness Studioで、画面を見ながら直す</h2>
+          <p><a href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">CC Harness Studio</a>の<strong>Doctor</strong>画面は、harness-doctor <code>v0.2.0</code>を組み込んでいます。同じ43ルールを静的・読み取り専用・通信なしで実行し、指摘から該当行の確認、差分の確認、適用までを1つの画面で進められます。</p>
+        </div>
+
+        <a class="studio-shot" href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">
+          <img src="../assets/studio-doctor.jpg" width="1600" height="1000" loading="lazy" alt="CC Harness StudioのDoctor画面。7領域の集計、指摘の一覧、AGENTS.mdの22行目で強調されたCTX-002の根拠">
+        </a>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">LIVE SCORE</span>
+            <h3>7領域の集計</h3>
+            <p>ファイルを編集したりリポジトリを切り替えたりすると、スコア、coverage、領域ごとの件数がその場で更新されます。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">EVIDENCE</span>
+            <h3>根拠の行へ移動</h3>
+            <p><code>AGENTS.md:22</code>や<code>permissions.allow[0]</code>のような根拠をクリックすると、組み込みエディタで該当行が強調されます。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">QUICK FIX</span>
+            <h3>差分を見てから適用</h3>
+            <p>5領域の14ルールにQuick Fixがあります。差分を確認してから適用でき（Fix Allでまとめても可）、スナップショットから元に戻せます。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">BASELINE &amp; EXPORT</span>
+            <h3>新規・既知・解消済み</h3>
+            <p>保存したベースラインと比べて指摘を分類し、修正依頼文、<code>harness-doctor/v1</code>のJSON、SARIF、Markdown、注釈、GitHub ActionsのYAMLを書き出せます。</p>
+          </div>
+        </div>
+
+        <div class="studio-cta">
+          <a class="btn btn-primary" href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check" target="_blank" rel="noopener">Harness Doctor IDEを見る</a>
+          <a class="btn btn-secondary" href="https://karamage.github.io/cc-harness-studio/" target="_blank" rel="noopener">CC Harness Studioの公式サイト</a>
         </div>
       </div>
     </section>

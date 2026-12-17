@@ -21,6 +21,7 @@
   <a href="#how-it-compares">Comparison</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quickstart">Quickstart</a> ·
+  <a href="#interactive-ide-cc-harness-studio">IDE</a> ·
   <a href="#the-43-rules-across-7-areas">43 Rules</a> ·
   <a href="#output-formats">SARIF &amp; Fix Prompts</a> ·
   <a href="#github-actions-integration">GitHub Actions</a> ·
@@ -142,6 +143,24 @@ harness doctor . --fail-on never
 harness doctor . --format json --fail-on never > .harness-baseline.json
 harness doctor . --baseline .harness-baseline.json --fail-on warning
 ```
+
+---
+
+## Interactive IDE: CC Harness Studio
+
+Prefer to fix findings visually? **[CC Harness Studio](https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check)** embeds harness-doctor `v0.2.0` as its **Doctor** view. It runs the same 43 rules — still static, read-only, and offline — and adds an editing workflow on top of the report:
+
+- **Live score and 7-area scorecard** that updates as you edit files or switch repositories
+- **Evidence inspector**: click `AGENTS.md:22` or a field like `mcpServers.postgres.args[1]` to jump to the highlighted line in an embedded editor
+- **Quick Fixes and Fix All** for fixable rules (`CTX-001/003/005/006/010`, `SPC-001/002/004`, `GRD-003/005`, `LOP-001/002/003`, `OBS-001`), applied only after a diff review and with a snapshot to roll back
+- **Baseline diff** that marks each finding as new, known, or resolved
+- **Exports**: fix prompts (whole report or one rule), `harness-doctor/v1` JSON, SARIF, Markdown, GitHub annotations, and a GitHub Actions YAML that matches your scope and skip settings
+
+<p align="center">
+  <a href="https://github.com/karamage/cc-harness-studio#10-harness-doctor-ide--7-area-43-rule-static-readiness-check"><img src="site/assets/studio-doctor.jpg" alt="CC Harness Studio Doctor view: 7-area scorecard, finding list, and CTX-002 evidence highlighted on line 22 of AGENTS.md" width="880"></a>
+</p>
+
+The same checks are also available headlessly as `cc-harness-studio doctor <PATH>`. Use the `harness` binary from this repository when all you need is CI or a terminal.
 
 ---
 

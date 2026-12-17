@@ -674,6 +674,23 @@ footer {
   gap: 18px;
 }
 
+/* CC Harness Studio */
+.studio-shot {
+  display: block;
+  margin: 0 0 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.studio-shot img { display: block; width: 100%; height: auto; }
+.studio-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
 @media (max-width: 760px) {
   .nav-links { display: none; }
   .hero { padding: 48px 0 36px; }
