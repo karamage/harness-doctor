@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness Doctor — AI開発向けリポジトリの静的診断CLI（7領域・30ルール）</title>
+  <meta name="description" content="harness-doctorは、AGENTS.md・CLAUDE.md・SKILL.md・ロックファイル・仕様・GitHub Actions CI・Claude Codeフックと権限・反復ループ上限を7領域・30ルールで静的に診断するRust製CLIです。読み取り専用、通信なし、LLM呼び出しゼロ。">
+  <meta name="keywords" content="harness-doctor, AGENTS.md リンター, CLAUDE.md チェック, SKILL.md, Claude Code フック, ハーネスエンジニアリング, AIコーディングエージェント, 静的解析, GitHub Actions, Rust CLI">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="canonical" href="https://karamage.github.io/harness-doctor/ja/">
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/harness-doctor/">
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/harness-doctor/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/harness-doctor/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Harness Doctor">
+  <meta property="og:title" content="Harness Doctor — AI開発向けリポジトリの静的診断CLI">
+  <meta property="og:description" content="AGENTS.md・CLAUDE.md・SKILL.md・GitHub Actions CI・Claude Codeフック・反復上限を7領域・30ルールで静的診断。読み取り専用・通信ゼロ・決定的なJSON出力。">
+  <meta property="og:url" content="https://karamage.github.io/harness-doctor/ja/">
+  <meta property="og:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Harness Doctor — AI開発向けリポジトリの静的診断CLI">
+  <meta name="twitter:description" content="7領域・30ルールでAGENTS.md・CLAUDE.md・CI・Claudeフック・反復上限を静的チェック。実行ゼロ・通信ゼロのRust製CLI。">
+  <meta name="twitter:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "harness-doctor",
+    "inLanguage": "ja",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux",
+    "softwareVersion": "0.1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://karamage.github.io/harness-doctor/ja/",
+    "codeRepository": "https://github.com/karamage/harness-doctor",
+    "programmingLanguage": "Rust",
+    "description": "AIコーディングエージェントに開発を任せる前に、AGENTS.md・CLAUDE.md・SKILL.md・開発環境・仕様・GitHub Actions CI・ガードレール・反復上限・記録の7領域を30ルールで静的に診断する読み取り専用CLI。"
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./">
+        <img src="../favicon.svg" alt="harness-doctor アイコン">
+        <span>harness-doctor</span>
+      </a>
+      <nav class="nav-links" aria-label="ナビゲーション">
+        <a href="#demo">診断例</a>
+        <a href="#rules">30ルール検索</a>
+        <a href="#compare">比較</a>
+        <a href="#ci">CI導入</a>
+        <a href="#security">安全性</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="lang-pill" href="../" hreflang="en">English</a>
+        <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" style="border-top:0;">
+      <div class="container">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MITライセンス · v0.1 · 読み取り専用</div>
+        <h1>AIに開発を任せる前に、<br><span class="grad-text">リポジトリのハーネスを静的診断する。</span></h1>
+        <p class="hero-sub">
+          <strong>harness-doctor</strong>は、<code>AGENTS.md</code>・<code>CLAUDE.md</code>・<code>SKILL.md</code>、ロックファイル、仕様、GitHub Actions CI、<code>.claude/settings.json</code>のフックと権限、反復上限、CIの記録まで<strong>7領域・30ルール</strong>を一括チェックするオフラインのRust製CLIです。根拠となるファイル・行番号・直し方と「未確認事項（<code>unknown</code>）」をそのまま返します。
+        </p>
+
+        <div class="install-box">
+          <code><span class="install-prompt">$</span><span id="install-cmd">cargo install --git https://github.com/karamage/harness-doctor --locked</span></code>
+          <button class="copy-btn" type="button" data-copy="install-cmd">コピー</button>
+        </div>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHubで見る</a>
+          <a class="btn btn-secondary" href="#rules">30ルールを検索する</a>
+          <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.md" target="_blank" rel="noopener">ルール仕様書（JA）</a>
+        </div>
+
+        <div class="pill-row">
+          <span class="stat-pill"><span class="dot dot-emerald"></span>7領域・30ルール</span>
+          <span class="stat-pill"><span class="dot dot-sky"></span>コマンド実行ゼロ</span>
+          <span class="stat-pill"><span class="dot dot-violet"></span>通信・LLM呼び出しゼロ</span>
+          <span class="stat-pill"><span class="dot dot-amber"></span>決定的なJSON v1</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Demo -->
+    <section id="demo">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">診断プレビュー</div>
+          <h2>4つの典型リポジトリでの診断結果を見比べる</h2>
+          <p>シナリオと出力形式（Human / <code>harness-doctor/v1</code> JSON）を切り替えられます。分からない対象を勝手に「ない」と決めつけず<code>unknown</code>で返す挙動も確認できます。</p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-topbar">
+            <div class="demo-tabs" role="tablist" aria-label="診断シナリオ">
+              <button class="demo-tab active" type="button" data-scenario="ver004">VER-004: 偽グリーンCI</button>
+              <button class="demo-tab" type="button" data-scenario="lop003">LOP-003: 引き継ぎ先なし</button>
+              <button class="demo-tab" type="button" data-scenario="empty">空ディレクトリ（unknown）</button>
+              <button class="demo-tab" type="button" data-scenario="ready">examples/ready（30/30）</button>
+            </div>
+            <div class="mode-switch" role="group" aria-label="出力形式">
+              <button class="mode-btn active" type="button" data-mode="human">Human</button>
+              <button class="mode-btn" type="button" data-mode="json">JSON v1</button>
+            </div>
+          </div>
+          <div class="demo-meta">
+            <span class="demo-cmd" id="demo-cmd"></span>
+            <div class="demo-badges" id="demo-badges"></div>
+          </div>
+          <pre class="demo-body" id="demo-body"></pre>
+          <div class="demo-note" id="demo-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Guarantees -->
+    <section id="why">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">設計上の約束</div>
+          <h2>曖昧なAIスコアではなく、CIに組み込める確かな事実を返す</h2>
+          <p>リポジトリをLLMへ送って雰囲気で採点するツールとは異なり、静的解析で確かめられる事実と確かめられない境界をはっきり分けます。</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">01 · 読み取り専用</span>
+            <h3>何も実行せず、書き込まない</h3>
+            <p><code>git</code>・ビルド・フック・外部コマンドを一切起動しません。キャッシュも作らず、設定ファイル不要でGit管理外のディレクトリでも動作します。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">02 · 確認不能の明示</span>
+            <h3>分からないことを「ない」と言わない</h3>
+            <p>シンボリックリンク、1 MiB超のファイル、壊れたYAML、複雑なシェル行は理由つきの<code>unknown</code>で返します。<code>--require-complete</code>でCIゲート化もできます。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">03 · 決定的な出力</span>
+            <h3>修正前後をJSONで機械比較できる</h3>
+            <p>同じ入力と引数ならバイト単位で一致する<code>harness-doctor/v1</code> JSONを返します。ルールIDは将来の版でも別用途へ再利用しません。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">04 · 情報漏洩ゼロ</span>
+            <h3>本文や秘密情報を出さない</h3>
+            <p>機密ファイルは中身を開かず、出力はルート相対パス・行番号・フィールド位置だけにとどめます。公開CIログにもそのまま残せます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 30-Rule Explorer -->
+    <section id="rules">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">30ルール・エクスプローラー</div>
+          <h2>全7領域・30ルールの判定条件を絞り込む</h2>
+          <p>領域・重要度・キーワード（例：<code>AGENTS.md</code>、<code>continue-on-error</code>、<code>Bash(*)</code>、<code>シンボリックリンク</code>、<code>max_iterations</code>）で即座に検索できます。</p>
+        </div>
+
+        <div class="explorer-controls">
+          <div class="explorer-top">
+            <input id="rule-search" class="search-input" type="search" placeholder="ルールを検索（例：AGENTS.md, VER-004, continue-on-error, フック, 反復）..." aria-label="ルールを検索">
+            <span class="rule-count" id="rule-count">30 / 30 ルールを表示中</span>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="領域で絞り込み">
+            <button class="chip active" type="button" data-area="all">すべて (30)</button>
+            <button class="chip" type="button" data-area="context">context (5)</button>
+            <button class="chip" type="button" data-area="environment">environment (4)</button>
+            <button class="chip" type="button" data-area="specification">specification (4)</button>
+            <button class="chip" type="button" data-area="verification">verification (5)</button>
+            <button class="chip" type="button" data-area="guardrails">guardrails (4)</button>
+            <button class="chip" type="button" data-area="loop">loop (4)</button>
+            <button class="chip" type="button" data-area="observability">observability (4)</button>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="重要度で絞り込み">
+            <button class="chip active" type="button" data-sev="all">すべての重要度</button>
+            <button class="chip" type="button" data-sev="critical">critical (4)</button>
+            <button class="chip" type="button" data-sev="warning">warning (18)</button>
+            <button class="chip" type="button" data-sev="info">info (8)</button>
+          </div>
+        </div>
+
+        <div class="rules-grid" id="rules-grid"></div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section id="compare">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">比較</div>
+          <h2>他のツールとの違い</h2>
+          <p>指示書の文面チェックだけにとどまらず、開発環境・仕様・CI・ガードレール・反復制御までハーネス全体を静的に揃えます。</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>観点</th>
+                <th>harness-doctor</th>
+                <th>Markdown専用の指示書リンター</th>
+                <th>LLMベースの採点ツール</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>7領域すべての横断診断（指示書・環境・仕様・CI・ガードレール・反復・観測）</td>
+                <td class="yes">対応（30ルール）</td>
+                <td class="no">指示書のみ</td>
+                <td class="no">ツールによる</td>
+              </tr>
+              <tr>
+                <td>完全オフライン・LLM呼び出しゼロ・テレメトリゼロ</td>
+                <td class="yes">対応</td>
+                <td class="no">概ね対応</td>
+                <td class="no">非対応</td>
+              </tr>
+              <tr>
+                <td>読み取り専用（フック・ビルド・gitを一切実行しない）</td>
+                <td class="yes">対応</td>
+                <td class="yes">対応</td>
+                <td class="no">実行を伴うことが多い</td>
+              </tr>
+              <tr>
+                <td>読めない・判定不能な対象を<code>unknown</code>として理由つきで明示</td>
+                <td class="yes">対応</td>
+                <td class="no">非対応</td>
+                <td class="no">非対応</td>
+              </tr>
+              <tr>
+                <td>バイト単位で一致する決定的なJSON（<code>harness-doctor/v1</code>）</td>
+                <td class="yes">対応</td>
+                <td class="no">一部のみ</td>
+                <td class="no">非対応</td>
+              </tr>
+              <tr>
+                <td>本文・秘密情報・コマンド全文・絶対パスを出力しない</td>
+                <td class="yes">対応</td>
+                <td class="no">ツールによる</td>
+                <td class="no">非対応</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CI & Library -->
+    <section id="ci">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">CI・ライブラリ組み込み</div>
+          <h2>GitHub Actionsへそのまま組み込む</h2>
+          <p><code>critical</code>の指摘があれば終了コード<code>1</code>でPRを止めつつ、JSONレポートをartifactに保存できます。ツール自体のエラーは終了コード<code>2</code>で区別できます。</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>.github/workflows/harness-doctor.yml</span>
+              <button class="copy-btn" type="button" data-copy="ci-yaml">コピー</button>
+            </div>
+            <pre id="ci-yaml">name: harness-doctor
+on: [pull_request]
+permissions:
+  contents: read
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install harness-doctor
+        run: cargo install --git https://github.com/karamage/harness-doctor --locked
+      - name: Diagnose repository
+        run: harness doctor . --format json --fail-on critical &gt; doctor.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-doctor-report
+          path: doctor.json</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Rustライブラリ（harness_doctor）</span>
+              <button class="copy-btn" type="button" data-copy="rust-code">コピー</button>
+            </div>
+            <pre id="rust-code">use harness_doctor::{
+    diagnose, exit_code, render,
+    Category, FailOn, Options,
+};
+
+let options = Options {
+    scope: vec![Category::Verification],
+    ..Options::default()
+};
+let report = diagnose("./my-app".as_ref(), &amp;options)?;
+
+for result in &amp;report.results {
+    println!("{} {:?}", result.id, result.status);
+}
+
+print!("{}", render::json(&amp;report));
+let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security -->
+    <section id="security">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">安全性とプライバシー</div>
+          <h2>社外秘・未検証リポジトリでも安心して回せる設計</h2>
+          <p>読み取り上限、機密ファイル除外、シンボリックリンク非追跡、制御文字エスケープはすべて自動テストで検証しています。</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">機密ファイル除外</span>
+            <h3>秘密ファイルを開かない</h3>
+            <p><code>.env</code>、<code>.env.*</code>、<code>*.pem</code>、<code>*.key</code>、<code>*.local.*</code>は参照先として書かれていても本文を開きません。ロックファイルやフックスクリプトも存在確認のみ行います。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">リンク非追跡</span>
+            <h3>ルート外へ出ない</h3>
+            <p>ルート引数のみ実体に解決し、その配下のシンボリックリンクはファイルもディレクトリも辿りません。外部パスは<code>unknown</code>または<code>fail</code>として扱います。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">読み取り上限</span>
+            <h3>過大な入力で落ちない</h3>
+            <p>1ファイル1 MiB、合計32 MiB、候補2,000件、深さ12階層の上限を設け、超過した入力は理由つきの<code>unknown</code>として安全に返します。</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">端末保護</span>
+            <h3>制御文字・bidiを無害化</h3>
+            <p>パスに含まれる制御文字や双方向テキスト制御文字をエスケープします。パーサーの生エラー文や絶対パスも出力へ出しません。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">よくある質問</div>
+          <h2>FAQ</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq" open>
+            <summary>診断中にテスト実行・git実行・外部通信は行われますか？</summary>
+            <p>一切行いません。ネットワーク通信、テレメトリ、LLM呼び出し、子プロセスの起動、ファイル書き込みをすべて禁止した純粋な読み取り専用ツールです。</p>
+          </details>
+          <details class="faq">
+            <summary>充足率 100/100 ならAIへ自律運転を任せて大丈夫ですか？</summary>
+            <p>いいえ。充足率は静的チェックの充足率であり、テストの成否や実効性、GitHub側のブランチ保護設定までは保証しません。そのため初版の<code>autonomy_level</code>は常に<code>null</code>（未判定）としています。</p>
+          </details>
+          <details class="faq">
+            <summary>初版（v0.1）で対応している技術スタックは何ですか？</summary>
+            <p>ルートの<code>AGENTS.md</code>・<code>CLAUDE.md</code>、<code>.claude/skills/*/SKILL.md</code>・<code>.agents/skills/*/SKILL.md</code>、Node.js（npm/pnpm/yarn/bun）とRust（<code>Cargo.toml</code>）、Markdown仕様書、GitHub Actions、<code>.claude/settings.json</code>、<code>CODEOWNERS</code>、反復ループ宣言に対応しています。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>harness-doctor</strong> · MITライセンス · Rust製 静的診断CLI</div>
+      <div class="footer-links">
+        <a href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.md" target="_blank" rel="noopener">ルール詳細 (JA)</a>
+        <a href="https://github.com/karamage/harness-doctor/tree/main/examples/ready" target="_blank" rel="noopener">examples/ready</a>
+        <a href="https://github.com/karamage/harness-doctor/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="../">English</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/app.js"></script>
+</body>
+</html>

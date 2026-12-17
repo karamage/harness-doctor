@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://karamage.github.io/harness-doctor/ja/">公式サイト・30ルール検索</a> ·
   <a href="#なぜ-harness-doctor-なのか">背景</a> ·
   <a href="#他のツールとの違い">比較</a> ·
   <a href="#導入">導入</a> ·

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness Doctor — Static, Read-Only Linter for AI-Agent-Ready Repositories</title>
+  <meta name="description" content="harness-doctor is a static, read-only Rust CLI linter that audits AGENTS.md, CLAUDE.md, SKILL.md, lockfiles, specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 30 deterministic rules — with zero execution, zero network, and zero LLM calls.">
+  <meta name="keywords" content="harness-doctor, AGENTS.md linter, CLAUDE.md validator, SKILL.md linter, Claude Code hooks, harness engineering, agent readiness, AI coding agents, static analysis, GitHub Actions continue-on-error, Rust CLI, read-only linter">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="canonical" href="https://karamage.github.io/harness-doctor/">
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/harness-doctor/">
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/harness-doctor/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/harness-doctor/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Harness Doctor">
+  <meta property="og:title" content="Harness Doctor — Static, Read-Only Linter for AI-Agent-Ready Repos">
+  <meta property="og:description" content="Audit AGENTS.md, CLAUDE.md, SKILL.md, GitHub Actions CI, Claude Code hooks, and loop limits with 30 deterministic rules. Zero execution. Zero network. Zero LLM calls.">
+  <meta property="og:url" content="https://karamage.github.io/harness-doctor/">
+  <meta property="og:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Harness Doctor — Static Readiness Linter for AI-Agent Repos">
+  <meta name="twitter:description" content="7 areas, 30 deterministic rules for AGENTS.md, CLAUDE.md, SKILL.md, GitHub CI, Claude hooks &amp; loop limits. Pure read-only Rust CLI.">
+  <meta name="twitter:image" content="https://karamage.github.io/harness-doctor/social-preview.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "harness-doctor",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Linux",
+        "softwareVersion": "0.1.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://karamage.github.io/harness-doctor/",
+        "codeRepository": "https://github.com/karamage/harness-doctor",
+        "programmingLanguage": "Rust",
+        "description": "Static, read-only CLI linter for AI-agent-ready repositories checking AGENTS.md, CLAUDE.md, SKILL.md, environment lockfiles, verifiable specs, GitHub Actions CI, Claude Code hooks and permissions, and autonomous loop limits across 7 areas and 30 rules.",
+        "keywords": "AGENTS.md linter, CLAUDE.md validator, SKILL.md validator, Claude Code, harness engineering, agent readiness, static analysis, Rust CLI"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does harness-doctor run commands, git, hooks, or call an LLM?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. harness-doctor is strictly read-only. It never makes network calls, never sends telemetry, never invokes LLM APIs, never spawns subprocesses, and never writes files or caches."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does harness-doctor have an unknown status separate from fail?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Unreadable files, symlinks below the root, files over 1 MiB, malformed YAML, or complex compound shell lines cannot be statically proven absent. harness-doctor surfaces them explicitly as unknown with a reason, and you can fail CI on any unknown with --require-complete."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will harness-doctor leak secrets or file contents into CI logs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Secret-named files (.env, .env.*, *.pem, *.key, *.local.*) are never opened. Output contains only repo-relative paths, line numbers, and structured field positions — never file contents, commands, credentials, absolute paths, or raw parser error text."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./">
+        <img src="favicon.svg" alt="harness-doctor icon">
+        <span>harness-doctor</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demo">Demo</a>
+        <a href="#rules">30 Rules</a>
+        <a href="#compare">Compare</a>
+        <a href="#ci">CI Setup</a>
+        <a href="#security">Security</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="lang-pill" href="ja/" hreflang="ja">日本語</a>
+        <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" style="border-top:0;">
+      <div class="container">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Rust CLI · MIT License · v0.1 · Read-Only</div>
+        <h1>Check your AI coding harness <span class="grad-text">before handing over the keyboard.</span></h1>
+        <p class="hero-sub">
+          <strong>harness-doctor</strong> is an offline, static <strong>AGENTS.md / CLAUDE.md / SKILL.md validator</strong>, <strong>GitHub Actions CI checker</strong>, and <strong>Claude Code guardrails linter</strong> unified into one Rust binary. Audit <strong>7 harness areas</strong> with <strong>30 deterministic rules</strong> — with exact file/line evidence, actionable fixes, and honest <code>unknown</code> reporting.
+        </p>
+
+        <div class="install-box">
+          <code><span class="install-prompt">$</span><span id="install-cmd">cargo install --git https://github.com/karamage/harness-doctor --locked</span></code>
+          <button class="copy-btn" type="button" data-copy="install-cmd">Copy</button>
+        </div>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">Star on GitHub</a>
+          <a class="btn btn-secondary" href="#rules">Explore All 30 Rules</a>
+          <a class="btn btn-secondary" href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md" target="_blank" rel="noopener">Full Rule Spec</a>
+        </div>
+
+        <div class="pill-row">
+          <span class="stat-pill"><span class="dot dot-emerald"></span>7 Areas · 30 Rules</span>
+          <span class="stat-pill"><span class="dot dot-sky"></span>Zero Execution</span>
+          <span class="stat-pill"><span class="dot dot-violet"></span>Zero Network · Zero LLM</span>
+          <span class="stat-pill"><span class="dot dot-amber"></span>Byte-Identical JSON v1</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Demo -->
+    <section id="demo">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Live Output Preview</div>
+          <h2>See real diagnostic output across 4 repository states</h2>
+          <p>Switch scenarios and toggle between human terminal output and deterministic <code>harness-doctor/v1</code> JSON. Notice how <code>unknown</code> is never collapsed into <code>fail</code> or <code>na</code>.</p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-topbar">
+            <div class="demo-tabs" role="tablist" aria-label="Diagnostic scenarios">
+              <button class="demo-tab active" type="button" data-scenario="ver004">VER-004: False-Green CI</button>
+              <button class="demo-tab" type="button" data-scenario="lop003">LOP-003: Missing Escalation</button>
+              <button class="demo-tab" type="button" data-scenario="empty">Empty Repo (unknown)</button>
+              <button class="demo-tab" type="button" data-scenario="ready">examples/ready (30/30)</button>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Output format">
+              <button class="mode-btn active" type="button" data-mode="human">Human</button>
+              <button class="mode-btn" type="button" data-mode="json">JSON v1</button>
+            </div>
+          </div>
+          <div class="demo-meta">
+            <span class="demo-cmd" id="demo-cmd"></span>
+            <div class="demo-badges" id="demo-badges"></div>
+          </div>
+          <pre class="demo-body" id="demo-body"></pre>
+          <div class="demo-note" id="demo-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why / 4 Core Guarantees -->
+    <section id="why">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Core Guarantees</div>
+          <h2>Built for engineers who distrust black-box AI scores</h2>
+          <p>Most readiness tools send your repository to an LLM and return an opaque score. <code>harness-doctor</code> gives you fast, auditable static facts you can gate CI on.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">01 · READ-ONLY</span>
+            <h3>Zero execution, zero writes</h3>
+            <p>Never spawns <code>git</code>, builds, package managers, or Claude hooks. Never writes caches or touches user-global config. Works even outside Git repos.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">02 · EPISTEMIC HONESTY</span>
+            <h3>Never pretends unknown is absent</h3>
+            <p>Symlinks, files over 1 MiB, broken YAML, and compound shell lines return <code>unknown</code> with a clear reason — gate them strictly with <code>--require-complete</code>.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">03 · DETERMINISTIC</span>
+            <h3>Byte-identical JSON diffs</h3>
+            <p>Identical inputs produce byte-identical <code>harness-doctor/v1</code> JSON across machines and paths. Stable rule IDs are never reused for a different meaning.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">04 · ZERO LEAKAGE</span>
+            <h3>Safe for public CI logs</h3>
+            <p>Secret-named files are never opened. Output contains only repo-relative paths, line numbers, and field locations — never file contents, commands, or env values.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 30-Rule Explorer -->
+    <section id="rules">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Interactive Reference</div>
+          <h2>Explore all 30 rules across 7 harness areas</h2>
+          <p>Filter by area, severity, or search keywords like <code>AGENTS.md</code>, <code>continue-on-error</code>, <code>Bash(*)</code>, <code>symlink</code>, or <code>max_iterations</code>.</p>
+        </div>
+
+        <div class="explorer-controls">
+          <div class="explorer-top">
+            <input id="rule-search" class="search-input" type="search" placeholder="Search rules (e.g., AGENTS.md, VER-004, continue-on-error, hooks, loop)..." aria-label="Search rules">
+            <span class="rule-count" id="rule-count">Showing 30 of 30 rules</span>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="Filter by area">
+            <button class="chip active" type="button" data-area="all">all (30)</button>
+            <button class="chip" type="button" data-area="context">context (5)</button>
+            <button class="chip" type="button" data-area="environment">environment (4)</button>
+            <button class="chip" type="button" data-area="specification">specification (4)</button>
+            <button class="chip" type="button" data-area="verification">verification (5)</button>
+            <button class="chip" type="button" data-area="guardrails">guardrails (4)</button>
+            <button class="chip" type="button" data-area="loop">loop (4)</button>
+            <button class="chip" type="button" data-area="observability">observability (4)</button>
+          </div>
+
+          <div class="filter-row" role="group" aria-label="Filter by severity">
+            <button class="chip active" type="button" data-sev="all">all severities</button>
+            <button class="chip" type="button" data-sev="critical">critical (4)</button>
+            <button class="chip" type="button" data-sev="warning">warning (18)</button>
+            <button class="chip" type="button" data-sev="info">info (8)</button>
+          </div>
+        </div>
+
+        <div class="rules-grid" id="rules-grid"></div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section id="compare">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Differentiation</div>
+          <h2>How Harness Doctor compares</h2>
+          <p>Designed to complement prompt-level linters and runtime test suites by statically locking down the entire outer agent harness.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>harness-doctor</th>
+                <th>Markdown-only AGENTS.md linters</th>
+                <th>LLM-based repo scorers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Covers all 7 harness layers (Context, Env, Specs, CI, Guardrails, Loops, Observability)</td>
+                <td class="yes">Yes (30 rules)</td>
+                <td class="no">Context only</td>
+                <td class="no">Varies</td>
+              </tr>
+              <tr>
+                <td>Zero network, zero LLM API calls, zero telemetry</td>
+                <td class="yes">Yes</td>
+                <td class="no">Usually</td>
+                <td class="no">No</td>
+              </tr>
+              <tr>
+                <td>Strictly read-only (never executes hooks, builds, or git)</td>
+                <td class="yes">Yes</td>
+                <td class="yes">Yes</td>
+                <td class="no">Often runs tools</td>
+              </tr>
+              <tr>
+                <td>Distinguishes <code>unknown</code> (symlink / complex shell / &gt;1 MiB) from <code>fail</code></td>
+                <td class="yes">Yes</td>
+                <td class="no">No</td>
+                <td class="no">No</td>
+              </tr>
+              <tr>
+                <td>Byte-identical deterministic JSON (<code>harness-doctor/v1</code>)</td>
+                <td class="yes">Yes</td>
+                <td class="no">Rarely</td>
+                <td class="no">No</td>
+              </tr>
+              <tr>
+                <td>Zero content leakage (no file bodies, secrets, or absolute paths)</td>
+                <td class="yes">Yes</td>
+                <td class="no">Varies</td>
+                <td class="no">No</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Actions & Library -->
+    <section id="ci">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">CI &amp; Rust Library</div>
+          <h2>Drop into GitHub Actions in 20 lines</h2>
+          <p>Fail pull requests on <code>critical</code> blockers (exit code <code>1</code>) while preserving the deterministic JSON report as a build artifact. Invocation errors cleanly return exit code <code>2</code>.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>.github/workflows/harness-doctor.yml</span>
+              <button class="copy-btn" type="button" data-copy="ci-yaml">Copy</button>
+            </div>
+            <pre id="ci-yaml">name: harness-doctor
+on: [pull_request]
+permissions:
+  contents: read
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install harness-doctor
+        run: cargo install --git https://github.com/karamage/harness-doctor --locked
+      - name: Diagnose repository
+        run: harness doctor . --format json --fail-on critical &gt; doctor.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harness-doctor-report
+          path: doctor.json</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Rust library (harness_doctor)</span>
+              <button class="copy-btn" type="button" data-copy="rust-code">Copy</button>
+            </div>
+            <pre id="rust-code">use harness_doctor::{
+    diagnose, exit_code, render,
+    Category, FailOn, Options,
+};
+
+let options = Options {
+    scope: vec![Category::Verification],
+    ..Options::default()
+};
+let report = diagnose("./my-app".as_ref(), &options)?;
+
+for result in &amp;report.results {
+    println!("{} {:?}", result.id, result.status);
+}
+
+print!("{}", render::json(&amp;report));
+let code = exit_code(&amp;report, FailOn::Critical, false);</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Privacy -->
+    <section id="security">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">Security Model</div>
+          <h2>Hardened for untrusted &amp; proprietary repositories</h2>
+          <p>Every scan bound, file exclusion, and sanitization rule is covered by automated contract and CLI tests.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-tag">SECRET EXCLUSION</span>
+            <h3>Never opens secret files</h3>
+            <p><code>.env</code>, <code>.env.*</code>, <code>*.pem</code>, <code>*.key</code>, and <code>*.local.*</code> are never opened even if referenced. Lockfiles and hook scripts are only <code>lstat</code>-checked.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">SYMLINK SAFETY</span>
+            <h3>No traversal outside root</h3>
+            <p>Only the root argument is canonicalized. Symlinks below the root are never followed and are reported as <code>unknown</code> instead of leaking external files.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">BOUNDED RESOURCES</span>
+            <h3>Hard DoS limits</h3>
+            <p>Capped at 1 MiB per file, 32 MiB total read, 2,000 candidates, and depth 12. Oversized or deep inputs degrade cleanly to reasoned <code>unknown</code>.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">TERMINAL SAFETY</span>
+            <h3>Bidi &amp; control escaping</h3>
+            <p>Control characters and bidirectional text overrides in file paths are escaped before rendering. Raw parser errors and absolute paths are never emitted.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-label">FAQ</div>
+          <h2>Frequently asked questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq" open>
+            <summary>Does harness-doctor execute tests, git commands, hooks, or call an LLM?</summary>
+            <p>No. It is 100% static, read-only, and offline. It never spawns subprocesses, never makes network requests, never collects telemetry, and never writes files or caches.</p>
+          </details>
+          <details class="faq">
+            <summary>Does a 100/100 score mean my repository is safe for full AI autonomy?</summary>
+            <p>No. Score measures static harness satisfaction only — not whether tests actually pass, how thorough they are, or whether branch protection is enforced on GitHub. For this reason, <code>autonomy_level</code> is intentionally <code>null</code> in v0.1.</p>
+          </details>
+          <details class="faq">
+            <summary>What language is the CLI output in?</summary>
+            <p>All CLI flags, rule IDs (<code>CTX-002</code>, <code>VER-004</code>, etc.), statuses (<code>pass</code>, <code>fail</code>, <code>unknown</code>, <code>na</code>), severities, categories, evidence paths, and <code>harness-doctor/v1</code> JSON keys are English and locale-independent. Human-readable terminal prose is currently in Japanese; PRs and issues for English terminal localization are welcome on GitHub.</p>
+          </details>
+          <details class="faq">
+            <summary>Which ecosystems are supported in v0.1?</summary>
+            <p>v0.1 checks root <code>AGENTS.md</code> and <code>CLAUDE.md</code>, <code>SKILL.md</code> under <code>.claude/skills/</code> and <code>.agents/skills/</code>, Node.js (<code>npm</code>, <code>pnpm</code>, <code>yarn</code>, <code>bun</code>) and Rust (<code>Cargo.toml</code>), Markdown specs, GitHub Actions workflows, <code>.claude/settings.json</code>, <code>CODEOWNERS</code>, and loop frame / worker declarations.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>harness-doctor</strong> · MIT License · Pure Rust static readiness linter</div>
+      <div class="footer-links">
+        <a href="https://github.com/karamage/harness-doctor" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md" target="_blank" rel="noopener">Rule Spec (EN)</a>
+        <a href="https://github.com/karamage/harness-doctor/tree/main/examples/ready" target="_blank" rel="noopener">examples/ready</a>
+        <a href="https://github.com/karamage/harness-doctor/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="ja/">日本語</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
