@@ -25,7 +25,7 @@ inputs:
     description: Write a Markdown report to the job summary (true or false).
     default: "true"
   sarif:
-    description: Upload a SARIF report to GitHub code scanning (true or false). Needs `security-events: write`.
+    description: "Upload a SARIF report to GitHub code scanning (true or false). Needs `security-events: write`."
     default: "false"
   token:
     description: Token used only to download the release binary.
