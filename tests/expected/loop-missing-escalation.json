@@ -1,0 +1,42 @@
+{
+  "schema": "harness-doctor/v1",
+  "version": "0.1.0",
+  "mode": "static",
+  "scope": ["loop"],
+  "autonomy_level": null,
+  "summary": {
+    "pass": 2, "fail": 1, "unknown": 0, "na": 1,
+    "critical_failures": 0, "score": 66, "coverage": 100
+  },
+  "categories": {
+    "loop": {
+      "pass": 2, "fail": 1, "unknown": 0, "na": 1,
+      "critical_failures": 0, "score": 66, "coverage": 100
+    }
+  },
+  "results": [
+    {
+      "id": "LOP-003", "category": "loop", "severity": "warning", "status": "fail",
+      "title": "人への引き継ぎ先", "message": "人への引き継ぎ先が未記載です。",
+      "evidence": [{"path": ".harness/workflows/fix.md", "line": null, "field": "loop_frames[0].escalation_target"}],
+      "remediation": "上限到達時に誰へ何を渡すかを記述してください。"
+    },
+    {
+      "id": "LOP-001", "category": "loop", "severity": "critical", "status": "pass",
+      "title": "反復回数の上限", "message": "正の整数の上限が明示されています。",
+      "evidence": [{"path": ".harness/workflows/fix.md", "line": 3, "field": "loop_frames[0].max_iterations"}],
+      "remediation": null
+    },
+    {
+      "id": "LOP-002", "category": "loop", "severity": "warning", "status": "pass",
+      "title": "終了条件", "message": "終了条件の記載があります。",
+      "evidence": [{"path": ".harness/workflows/fix.md", "line": 4, "field": "loop_frames[0].exit_condition"}],
+      "remediation": null
+    },
+    {
+      "id": "LOP-004", "category": "loop", "severity": "warning", "status": "na",
+      "title": "停滞判定", "message": "対象のワーカー宣言がありません。",
+      "evidence": [], "remediation": null
+    }
+  ]
+}

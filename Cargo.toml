@@ -1,0 +1,30 @@
+[package]
+name = "harness-doctor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+repository = "https://github.com/karamage/harness-doctor"
+description = "Static, read-only diagnosis of how ready a repository is for AI-driven development (7 areas, 30 rules)"
+readme = "README.md"
+keywords = ["ai", "agents", "lint", "ci", "claude"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["tests/fixtures", "examples"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+yaml-rust2 = { version = "0.10", default-features = false }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"
+
+[lib]
+name = "harness_doctor"
+path = "src/lib.rs"
+
+[[bin]]
+name = "harness"
+path = "src/main.rs"

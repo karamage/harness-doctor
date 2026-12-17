@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm test:*)", "Bash(npm ci)"],
+    "deny": ["Read(./.env)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "./.claude/hooks/format.sh" }]
+      }
+    ]
+  }
+}
