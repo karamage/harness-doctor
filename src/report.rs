@@ -217,11 +217,9 @@ impl Summary {
             }
         }
         let applicable = s.pass + s.fail + s.unknown;
-        if applicable > 0 {
-            // floor division on non-negative integers
-            s.score = Some((100 * s.pass / applicable) as u32);
-            s.coverage = Some((100 * (s.pass + s.fail) / applicable) as u32);
-        }
+        // Floor division on non-negative integers; `None` when nothing is applicable.
+        s.score = (100 * s.pass).checked_div(applicable).map(|v| v as u32);
+        s.coverage = (100 * (s.pass + s.fail)).checked_div(applicable).map(|v| v as u32);
         s
     }
 
