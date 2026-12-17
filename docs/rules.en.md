@@ -1,0 +1,140 @@
+# Rule Reference (v0.1, 30 Rules)
+
+> **English** · [日本語](rules.md) · [Back to README](../README.md)
+
+Each rule emits exactly one result. Multiple violations for the same rule are grouped into that result's `evidence` array. Rule IDs are stable and never reused for a different meaning in future releases.
+
+## Shared Evaluation Semantics
+
+- **Universal ("all") rules**: A single confirmed counterexample yields `fail`. If there is no counterexample and any unreadable input remains, the result is `unknown`.
+- **Existential ("any") rules**: A single confirmed positive match yields `pass`. If there is no positive match and any unreadable input remains, the result is `unknown`.
+- **Unreadable inputs are never treated as absent**: Symlinks, files exceeding 1 MiB, invalid UTF-8, permission errors, or syntax errors are always reported as `unknown` with an explicit reason in `message`.
+- **Syntax vs. dependent rules**: Rules that specifically validate file syntax emit `fail` on malformed files; downstream rules that depend on the file's parsed contents emit `unknown`. When no CI workflow exists, `VER-002` is `fail` and `VER-003`–`VER-005` are `na`.
+
+"Non-empty" means at least one character after trimming leading and trailing whitespace. Markdown body checks exclude leading YAML front matter (starting with `---` and closed by a matching `---` line). An unclosed front matter block is treated as invalid syntax.
+
+---
+
+## `context` — Instructions & Agent Skills
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `CTX-001` | `warning` | At least one of `AGENTS.md` or `CLAUDE.md` has a non-empty body | None (missing both is `fail`) | Instruction file unreadable or unclosed front matter |
+| `CTX-002` | `critical` | Every `@docs/foo.md` reference in instruction files resolves to a regular file inside the repo root | No references present | Target path traverses a symlink |
+| `CTX-003` | `warning` | Every `SKILL.md` front matter has non-empty string `name` and `description` | No skills present | `SKILL.md` unreadable |
+| `CTX-004` | `warning` | Skill `name` values (trimmed) are unique across all skills | Fewer than 2 skills | Any skill name unreadable |
+| `CTX-005` | `info` | `AGENTS.md` and `CLAUDE.md` are not substantively identical | Either file is missing or has an empty body | Instruction file unreadable |
+
+- **`CTX-002` token matching**: Outside fenced code blocks, whitespace-delimited tokens matching `^@[A-Za-z0-9_./-]+[.]md$` are checked. Backtick-quoted examples like `` `@docs/foo.md` `` are ignored. Absolute paths and `..` paths escaping the repo root immediately `fail` without inspecting outside paths. References are not expanded recursively. Evidence records only the line number in the instruction file — never the raw reference string.
+- **`CTX-005` comparison**: Strips empty lines and trims each remaining line before comparing sequences. Keeping `CLAUDE.md` as `@AGENTS.md` (referencing the canonical file) passes. Semantic contradictions are not evaluated.
+- **Remediation summary**: Place build/test commands, layout, and constraints in `AGENTS.md` (`CTX-001`); fix or create missing `@path.md` targets (`CTX-002`); add front matter with `name` and a clear usage `description` to every `SKILL.md` (`CTX-003`); deduplicate skill names (`CTX-004`); keep one instruction file canonical and make the other a pointer plus tool-specific deltas (`CTX-005`).
+
+---
+
+## `environment` — Development Environment
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `ENV-001` | `warning` | All present root manifests (`package.json` as JSON object, `Cargo.toml` as TOML) parse cleanly | None | Neither manifest exists (ecosystem unsupported in v0.1), or manifest unreadable |
+| `ENV-002` | `warning` | Node.js has one of `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`; Rust has `Cargo.lock` | Neither language detected | Lockfile is a symlink |
+| `ENV-003` | `warning` | Node.js lockfiles belong to a single package manager family and match `packageManager` if set | No Node.js or no lockfile | `packageManager` specifies a manager other than `npm`, `pnpm`, `yarn`, or `bun` |
+| `ENV-004` | `info` | `README.md`, `README.ja.md`, or an instruction file contains a setup command for each detected language | No supported language detected | Docs unreadable |
+
+- Language detection checks only the repository root (`package.json` for Node.js, `Cargo.toml` for Rust). If both exist, both must satisfy the rules. Sub-packages are not scanned.
+- Lockfiles are checked only for filename and regular-file status — their contents are never read. `package-lock.json` and `npm-shrinkwrap.json` belong to the same `npm` family.
+- **`ENV-004` setup lines**: Matches lines (inside or outside code fences) starting with optional whitespace and optional `$ `, followed by `npm ci`, `npm install`, `pnpm install`, `yarn install`, `bun install`, `cargo build`, or `cargo fetch`.
+- Note on `ENV-002`: If your library intentionally omits a lockfile by policy, evaluate that finding against your project policy.
+
+---
+
+## `specification` — Verifiable Spec Traceability
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `SPC-001` | `warning` | At least one specification file exists with a non-empty body | None | Spec file unreadable |
+| `SPC-002` | `warning` | Every non-empty spec file declares at least one requirement ID | No non-empty spec file | Spec file unreadable |
+| `SPC-003` | `warning` | Requirement IDs are unique across the entire repository | No requirement declarations | Spec file unreadable |
+| `SPC-004` | `warning` | Every requirement declaration has a verification binding | No requirement declarations | Spec file unreadable |
+
+- **Spec locations**: `spec.md`, `SPEC.md`, `specs/**/*.md`, and `docs/specs/**/*.md`.
+- **Declaration syntax**: Outside fenced code blocks, lines matching `^\s*[-*+]\s+\*\*([A-Z][A-Z0-9_]*-[0-9]+)\*\*`. Inline mentions like `**CSV-001**` in prose are not counted as declarations.
+
+```markdown
+- **CSV-001** Export up to 1,000 rows synchronously.
+  - Verify: `npm test -- --test-name-pattern=sync`
+- **CSV-002** Queue exports with 1,001 or more rows.
+  - Trace: test/queue.test.js
+```
+
+- **Verification bindings**: Indented list items before the next declaration, Markdown heading, or EOF starting with `Verify:`, `Bind:`, `Trace:`, `検証:`, `照合:`, or `追跡:` (half-width or full-width colon) with a non-empty value on the same line. `harness-doctor` does not verify whether the referenced test exists or passes and never executes it.
+
+---
+
+## `verification` — Tests & GitHub Actions CI
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `VER-001` | `warning` | Node.js `scripts.test` points to a real test command; Rust `Cargo.toml` defines `[package]` | No supported language | Virtual workspace only, manifest unreadable |
+| `VER-002` | `warning` | At least one `.github/workflows/*.yml` or `*.yaml` exists, and all have a top-level mapping with a non-empty `jobs` mapping | None (absence fails as no GitHub Actions detected) | Workflow unreadable |
+| `VER-003` | `warning` | At least one workflow `run` step invokes a recognized test command | No CI workflows | Complex shell line, `${{ }}` expression, reusable workflow only, syntax error |
+| `VER-004` | `critical` | Every detected test step and its parent job have `continue-on-error` unset or `false` | No test invocation detected | `continue-on-error` is an expression or string |
+| `VER-005` | `warning` | At least one workflow containing a test invocation triggers on `pull_request` | No test invocation detected | Test invocation detection itself uncertain |
+
+- **`VER-001`**: Fails for Node.js if `scripts.test` is empty, contains npm's default `Error: no test specified`, or trims to `true` or `exit 0`.
+- **Test invocation matching**: Inspects `run` line-by-line (ignoring `#` comments), splitting on whitespace. Recognizes `npm|pnpm|yarn|bun` followed by `test` or `run test`, and `cargo test` (additional arguments such as `cargo test --locked` or `npm test -- --coverage` match). Does not match `echo npm test`, `npm test:unit`, or `npm run test:ci`.
+- **Complex shell lines**: Lines with pipes, redirects, `&&`, `||`, `;`, variable expansions, or leading env assignments (`CI=1 npm test`) are not shell-parsed. They become `unknown` evidence only when they may hide a test command (e.g., command is `$CMD` or `${{ matrix.cmd }}`, or contains test-like tokens).
+- YAML is parsed under YAML 1.2 Core Schema, so unquoted `on:` is handled as a string key. `on` matches `pull_request` as a scalar, sequence item, or mapping key. Reusable workflows (`jobs.*.uses`) are not followed.
+
+---
+
+## `guardrails` — Claude Settings & Ownership
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `GRD-001` | `warning` | `.claude/settings.json` is a JSON object, and `hooks` / `permissions` (when present) are objects | Settings file absent | Settings file unreadable |
+| `GRD-002` | `critical` | Every local script statically referenced by `hooks.<event>[].hooks[]` (`type: "command"`) exists as a regular file inside the repo root | No settings, no hooks, or no local script hooks | Path contains variables/quotes/absolute path, escapes root, malformed array structure |
+| `GRD-003` | `warning` | `permissions.allow` contains no trimmed element equal to `*`, `Bash`, or `Bash(*)` | `permissions.allow` absent | `allow` is not an array |
+| `GRD-004` | `info` | First matching `CODEOWNERS` has at least one non-comment line with 2+ tokens | None (absence fails) | `CODEOWNERS` unreadable |
+
+- **`GRD-002`**: Checks direct `./path/to/hook.sh` invocations and relative paths immediately following `sh`, `bash`, `node`, or `python3` (simple trailing arguments are allowed). Normal CLI tools like `npx prettier --write .` are ignored. Paths containing variables such as `"$CLAUDE_PROJECT_DIR"/.claude/hooks/x.sh` are reported as `unknown`; use `./.claude/hooks/x.sh` for static verification. Scripts are never read or executed.
+- **`GRD-003`**: Reports candidate overly broad permissions in config without claiming effective runtime enforcement.
+- **`GRD-004`**: Checks `.github/CODEOWNERS`, `CODEOWNERS`, and `docs/CODEOWNERS` in GitHub's precedence order (first match only). Does not verify branch protection enforcement or user existence.
+
+---
+
+## `loop` — Iteration Limits & Escalation
+
+Inspects `loop_frames` arrays in front matter of `.harness/workflows/*.md` (one frame per element) and specs whose front matter specifies a non-empty `worker` (checking `max_iterations` and `stuck_threshold` in that front matter).
+
+```yaml
+loop_frames:
+  - max_iterations: 3
+    exit_condition: npm test passes
+    escalation_target: Hand off failure log and diff to tech lead
+    progress_file: .harness/progress/fix.md
+```
+
+Only explicitly declared keys are evaluated — no defaults are inferred and Mermaid diagrams are not parsed. If files exist with no loop declarations, rules return `na`; if front matter is malformed, rules return `unknown`.
+
+| ID | Severity | `pass` Condition | `na` Condition |
+|---|---|---|---|
+| `LOP-001` | `critical` | Every frame and worker explicitly declares a positive integer `max_iterations` | No frames or workers declared |
+| `LOP-002` | `warning` | Every frame declares a non-empty `exit_condition` | No frames declared (including worker-only repos) |
+| `LOP-003` | `warning` | Every frame declares a non-empty `escalation_target` | No frames declared (including worker-only repos) |
+| `LOP-004` | `warning` | Every worker's `stuck_threshold` is a positive integer `<= max_iterations` | No workers declared |
+
+- For `LOP-001`, omitted values, `0`, negative numbers, floats, and strings like `"3"` all `fail`.
+- For `LOP-004`, if `max_iterations` is not a positive integer and cannot be compared, the result is `unknown`.
+
+---
+
+## `observability` — Audit Trails & CI Visibility
+
+| ID | Severity | `pass` Condition | `na` Condition | Typical `unknown` Causes |
+|---|---|---|---|---|
+| `OBS-001` | `info` | Every loop frame declares a non-empty `progress_file` | No frames declared | Front matter unreadable |
+| `OBS-002` | `info` | At least one test-invoking workflow has a step with `uses` starting with `actions/upload-artifact@` and non-empty `with.path` | No test invocation detected | Test invocation detection uncertain |
+| `OBS-003` | `info` | At least one test-invoking workflow writes to `$GITHUB_STEP_SUMMARY` or `${GITHUB_STEP_SUMMARY}` in a `run` step | No test invocation detected | Test invocation detection uncertain |
+| `OBS-004` | `info` | Every test-invoking step has a non-empty `name` or `id` | No test invocation detected | Test invocation detection uncertain |
+
+`OBS-002`–`OBS-004` reuse the exact test invocation detection from `VER-003`. These rules check that recording mechanisms are configured — they do not inspect log contents or runtime upload success.

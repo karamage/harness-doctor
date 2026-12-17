@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 404" width="960" height="404" role="img" aria-label="Terminal output of harness doctor catching VER-004 continue-on-error: true in GitHub Actions">
+  <defs>
+    <linearGradient id="termBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F141D"/>
+      <stop offset="100%" stop-color="#0B0F17"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer window -->
+  <rect x="1" y="1" width="958" height="402" rx="14" fill="url(#termBg)" stroke="#263244" stroke-width="1.5"/>
+
+  <!-- Title bar -->
+  <path d="M 15 1 H 945 A 14 14 0 0 1 959 15 V 40 H 1 V 15 A 14 14 0 0 1 15 1 Z" fill="#151C28"/>
+  <line x1="1" y1="40" x2="959" y2="40" stroke="#222E40" stroke-width="1"/>
+  <circle cx="24" cy="21" r="6" fill="#FF5F56"/>
+  <circle cx="44" cy="21" r="6" fill="#FFBD2E"/>
+  <circle cx="64" cy="21" r="6" fill="#27C93F"/>
+  <text x="480" y="25" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" fill="#7D8CA3">harness doctor ./my-app --only verification</text>
+
+  <!-- Terminal body -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">
+    <!-- Command line -->
+    <text x="26" y="74" fill="#34D399" font-weight="700">$</text>
+    <text x="44" y="74" fill="#F8FAFC">harness doctor ./my-app --only verification</text>
+
+    <!-- Header -->
+    <text x="26" y="106" fill="#E2E8F0" font-weight="700">Harness Doctor 0.1.0</text>
+    <text x="220" y="106" fill="#64748B">静的診断 / verification</text>
+
+    <!-- Critical counter -->
+    <text x="26" y="132" fill="#F87171" font-weight="700">重大な指摘 1件（VER-004）</text>
+    <text x="266" y="132" fill="#94A3B8">確認不能 0件</text>
+
+    <!-- Category summary -->
+    <text x="26" y="158" fill="#38BDF8" font-weight="700">verification</text>
+    <text x="150" y="158" fill="#E2E8F0">充足率 80/100</text>
+    <text x="284" y="158" fill="#34D399">判定率 100%</text>
+    <text x="404" y="158" fill="#94A3B8">pass 4 / fail 1 / unknown 0 / na 0</text>
+
+    <!-- Section header -->
+    <text x="26" y="198" fill="#F87171" font-weight="700">■ 指摘 (fail) 1件</text>
+
+    <!-- Finding highlight card -->
+    <rect x="20" y="212" width="920" height="104" rx="8" fill="#1B1218" stroke="#7F1D1D" stroke-opacity="0.7" stroke-width="1"/>
+    <rect x="20" y="212" width="4" height="104" rx="2" fill="#EF4444"/>
+
+    <text x="36" y="238" fill="#FCA5A5" font-weight="700">[critical] VER-004</text>
+    <text x="206" y="238" fill="#F8FAFC">continue-on-error: true によりテスト失敗でもCIが成功扱いになります</text>
+
+    <text x="36" y="266" fill="#38BDF8">.github/workflows/check.yml:9</text>
+    <text x="302" y="266" fill="#94A3B8">jobs.check.steps[0].continue-on-error</text>
+
+    <text x="36" y="294" fill="#34D399" font-weight="700">改善案</text>
+    <text x="94" y="294" fill="#CBD5E1">continue-on-error: true を削除するか false にし、テスト失敗でCIを落としてください。</text>
+
+    <!-- Disclaimer -->
+    <text x="26" y="344" fill="#64748B" font-size="12.5">充足率は静的チェックの充足率です。テストの成否、品質保証、自律運転の許可を意味しません。</text>
+  </g>
+
+  <!-- Bottom status strip (English key takeaways) -->
+  <path d="M 1 364 H 959 V 389 A 14 14 0 0 1 945 403 H 15 A 14 14 0 0 1 1 389 Z" fill="#111824"/>
+  <line x1="1" y1="364" x2="959" y2="364" stroke="#1E293B" stroke-width="1"/>
+  <text x="26" y="388" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#94A3B8">
+    <tspan fill="#F87171" font-weight="700">exit 1</tspan>
+    <tspan fill="#475569">  |  </tspan>
+    <tspan fill="#34D399">0 commands executed</tspan>
+    <tspan fill="#475569">  |  </tspan>
+    <tspan fill="#38BDF8">0 bytes sent</tspan>
+    <tspan fill="#475569">  |  </tspan>
+    <tspan fill="#CBD5E1">file contents &amp; secrets never printed</tspan>
+  </text>
+</svg>

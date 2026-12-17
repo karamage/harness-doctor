@@ -1,0 +1,36 @@
+name: Bug / False Positive Report
+description: Report a bug, false positive, unexpected unknown result, or crash
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior, false positive, or unexpected `unknown` result.
+    validations:
+      required: true
+  - type: input
+    id: rule_id
+    attributes:
+      label: Affected Rule ID (if applicable)
+      placeholder: "e.g., VER-003, CTX-002, GRD-002"
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Minimal sanitized file structure / YAML / JSON snippet (never paste real secrets).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Actual vs. Expected Output
+      description: Output of `harness doctor ... --format json` (safe to share — contains no file contents) and what you expected.
+      render: json
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "harness 0.1.0, macOS 15 / Ubuntu 24.04, Rust 1.82"

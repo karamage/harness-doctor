@@ -5,11 +5,13 @@ edition = "2021"
 rust-version = "1.75"
 license = "MIT"
 repository = "https://github.com/karamage/harness-doctor"
-description = "Static, read-only diagnosis of how ready a repository is for AI-driven development (7 areas, 30 rules)"
+homepage = "https://github.com/karamage/harness-doctor"
+documentation = "https://github.com/karamage/harness-doctor/blob/main/docs/rules.en.md"
+description = "Static, read-only linter for AI-agent-ready repos (AGENTS.md, CLAUDE.md, SKILL.md, CI, hooks, loop limits)"
 readme = "README.md"
-keywords = ["ai", "agents", "lint", "ci", "claude"]
+keywords = ["agents-md", "claude-code", "ai-agents", "linter", "static-analysis"]
 categories = ["command-line-utilities", "development-tools"]
-exclude = ["tests/fixtures", "examples"]
+exclude = ["tests/fixtures", "examples", "assets/social-preview.png"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"] }

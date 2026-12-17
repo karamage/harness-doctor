@@ -1,0 +1,40 @@
+name: Rule Proposal / Ecosystem Support
+description: Propose a new static readiness rule or support for another tool/ecosystem
+title: "[Rule]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Harness Area
+      options:
+        - context (AGENTS.md, CLAUDE.md, SKILL.md)
+        - environment (manifests, lockfiles, setup)
+        - specification (specs, requirement IDs, traceability)
+        - verification (tests, CI)
+        - guardrails (hooks, permissions, CODEOWNERS)
+        - loop (iteration limits, escalation)
+        - observability (progress logs, artifacts, summaries)
+        - new area / other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Failure Mode to Catch
+      description: What real problem happens when an AI coding agent works on a repo without this check?
+    validations:
+      required: true
+  - type: textarea
+    id: semantics
+    attributes:
+      label: Proposed Static Semantics (pass / fail / na / unknown)
+      description: Remember harness-doctor is 100% static, read-only, offline, and never executes commands.
+      placeholder: |
+        - pass:
+        - fail:
+        - na:
+        - unknown:
+        - severity (critical / warning / info):
+    validations:
+      required: true
